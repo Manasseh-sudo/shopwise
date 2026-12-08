@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f5">
+  <title>Shopwise | Small shop sales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2925;
+      --muted: #78827d;
+      --line: #e8ebe7;
+      --canvas: #f6f7f5;
+      --paper: #fff;
+      --green: #237b5b;
+      --green-dark: #1d644b;
+      --green-soft: #e7f3ed;
+      --orange: #e07e49;
+      --orange-soft: #fff0e7;
+      --blue: #4775d1;
+      --blue-soft: #edf2ff;
+      --red: #c7584d;
+      --red-soft: #fff0ee;
+      --shadow: 0 12px 35px rgba(34, 49, 42, .08);
+      font-family: "DM Sans", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    [hidden] { display: none !important; }
+    .auth-shell { display: grid; min-height: 100vh; place-items: center; padding: 22px; background: radial-gradient(circle at 15% 15%, #e8f1e8 0, transparent 31%), radial-gradient(circle at 87% 90%, #f8eadd 0, transparent 29%), var(--canvas); }
+    .auth-card { width: min(420px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+    .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 30px; color: var(--ink); font: 800 17px "Manrope", sans-serif; text-decoration: none; }
+    .auth-brand .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--green); color: #fff; }
+    .auth-card h1 { font-size: 23px; }
+    .auth-description { margin: 8px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .auth-form { display: grid; gap: 8px; }
+    .auth-form label { margin-top: 5px; color: #59645e; font-size: 10px; font-weight: 700; }
+    .auth-form input { width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid #dfe5e0; border-radius: 7px; outline: 0; font-size: 12px; }
+    .auth-form input:focus { border-color: #80ae91; box-shadow: 0 0 0 3px rgba(35,123,91,.1); }
+    .primary-button { min-height: 42px; margin-top: 10px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; }
+    .primary-button:disabled { opacity: .6; cursor: wait; }
+    .auth-switch { margin: 18px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
+    .text-button { padding: 0; border: 0; background: transparent; color: var(--green); font-size: 11px; font-weight: 700; }
+    .auth-notice { margin-top: 14px; padding: 10px; border-radius: 6px; background: #eef6f0; color: var(--green-dark); font-size: 11px; line-height: 1.5; }
+    .auth-notice.error { background: var(--red-soft); color: var(--red); }
+    .auth-footnote { margin: 20px 0 0; color: #8a948e; font-size: 9px; line-height: 1.5; }
+    .config-code { padding: 10px; border-radius: 6px; background: #f5f7f5; color: #536159; font: 11px/1.8 monospace; }
+    .shop-list { display: grid; gap: 8px; margin: 16px 0; }
+    .shop-choice { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); text-align: left; font-size: 12px; font-weight: 600; }
+    .shop-choice:hover { border-color: #80ae91; background: #f8fbf8; }
+    .signout-button { margin-left: auto; padding: 5px; border: 0; background: transparent; color: #77827b; font-size: 9px; font-weight: 600; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { display: flex; flex-direction: column; padding: 27px 18px 20px; background: #fff; border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; margin-bottom: 42px; }
+    .brand-mark { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 12px; color: #fff; background: var(--green); }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font: 800 17px/1 "Manrope", sans-serif; letter-spacing: -.3px; }
+    .brand-caption { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .45px; text-transform: uppercase; }
+    .mobile-brand { display: none; }
+    .nav-label { padding: 0 11px; margin: 0 0 11px; color: #a0a9a4; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; height: 43px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #69746e; font-size: 13px; font-weight: 600; text-align: left; }
+    .nav-item svg { width: 18px; height: 18px; color: #87918b; }
+    .nav-item.active { background: var(--green-soft); color: var(--green-dark); }
+    .nav-item.active svg { color: var(--green); }
+    .nav-count { display: grid; place-items: center; min-width: 22px; height: 22px; margin-left: auto; padding: 0 6px; border-radius: 7px; background: #fff; color: var(--green); font-size: 11px; }
+    .sidebar-spacer { flex: 1; min-height: 60px; }
+    .help-panel { padding: 15px; border: 1px solid #e6eee8; border-radius: 10px; background: #f8fbf8; }
+    .help-icon { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 13px; border-radius: 9px; background: #e4f0e8; color: var(--green); }
+    .help-icon svg { width: 16px; height: 16px; }
+    .help-panel strong { display: block; font: 700 12px "Manrope", sans-serif; }
+    .help-panel p { margin: 5px 0 11px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .help-link { border: 0; padding: 0; background: transparent; color: var(--green); font-size: 11px; font-weight: 700; }
+    .profile { display: flex; align-items: center; gap: 10px; margin-top: 19px; padding: 16px 3px 0; border-top: 1px solid var(--line); }
+    .avatar { display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #f7d8c6; color: #8d5035; font-size: 11px; font-weight: 700; }
+    .profile-name { font-size: 12px; font-weight: 700; }
+    .profile-role { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .profile-more { margin-left: auto; color: #87918b; }
+    main { min-width: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 78px; padding: 0 42px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.82); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb b { color: var(--ink); font-weight: 600; }
+    .connection-status { padding: 6px 8px; border-radius: 6px; background: var(--red-soft); color: var(--red); font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .icon-button { display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #66716b; }
+    .icon-button svg { width: 17px; height: 17px; }
+    .new-order { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 0 15px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 3px 7px rgba(35,123,91,.16); transition: background .18s, transform .18s; }
+    .new-order:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .new-order svg { width: 15px; height: 15px; }
+    .content { width: min(1320px, 100%); margin: 0 auto; padding: 34px 42px 44px; }
+    .welcome-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
+    .eyebrow { margin-bottom: 7px; color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 1.15px; text-transform: uppercase; }
+    h1 { margin: 0; font: 700 26px/1.2 "Manrope", sans-serif; letter-spacing: -.6px; }
+    .welcome-sub { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .date-pill { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #59645e; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .date-pill svg { width: 15px; height: 15px; color: var(--green); }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+    .stat-card { min-width: 0; padding: 17px 18px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .stat-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; color: var(--green); background: var(--green-soft); }
+    .stat-card:nth-child(2) .stat-icon { color: var(--orange); background: var(--orange-soft); }
+    .stat-card:nth-child(3) .stat-icon { color: var(--blue); background: var(--blue-soft); }
+    .stat-card:nth-child(4) .stat-icon { color: #8c65ba; background: #f4edfb; }
+    .stat-icon svg { width: 15px; height: 15px; }
+    .stat-value { margin-top: 13px; font: 700 23px/1 "Manrope", sans-serif; letter-spacing: -.45px; }
+    .stat-note { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--muted); font-size: 10px; }
+    .stat-note .positive { color: var(--green); font-weight: 700; }
+    .stat-note .attention { color: var(--orange); font-weight: 700; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, .85fr); gap: 18px; align-items: start; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px 14px; }
+    .panel-title { margin: 0; font: 700 14px "Manrope", sans-serif; }
+    .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .view-all { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .view-all svg { width: 14px; height: 14px; }
+    .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 13px; }
+    .filter-tabs { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+    .filter-tabs::-webkit-scrollbar { display: none; }
+    .filter-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 0; border-radius: 6px; background: transparent; color: #7d8781; font-size: 10px; font-weight: 600; }
+    .filter-tab.active { background: #edf4ef; color: var(--green-dark); }
+    .filter-tab span { font-size: 9px; opacity: .8; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #fafbfa; }
+    th { padding: 10px 12px; color: #96a09a; font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 20px; }
+    th:last-child, td:last-child { padding-right: 20px; }
+    td { padding: 12px; border-top: 1px solid #f0f2f0; color: #4a5650; font-size: 11px; white-space: nowrap; }
+    tbody tr { transition: background .15s; }
+    tbody tr:hover { background: #fbfcfb; }
+    .customer-cell { display: flex; align-items: center; gap: 9px; }
+    .customer-avatar { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: #edf2ed; color: #55735e; font-size: 9px; font-weight: 700; }
+    .customer-name { color: var(--ink); font-size: 11px; font-weight: 700; }
+    .order-ref { margin-top: 3px; color: #9aa39e; font-size: 9px; }
+    .item-name { max-width: 160px; overflow: hidden; color: #4a5650; text-overflow: ellipsis; }
+    .order-total { color: var(--ink); font-weight: 700; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 5px; font-size: 9px; font-weight: 700; }
+    .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status.preparing { color: #b76b34; background: #fff1e5; }
+    .status.ready { color: #4775d1; background: #edf2ff; }
+    .status.completed { color: #397c58; background: #eaf5ed; }
+    .status.cancelled { color: #bb5c52; background: #fff0ee; }
+    .pay-state { display: inline-flex; align-items: center; gap: 4px; color: #7d8781; font-size: 9px; }
+    .pay-state.paid { color: var(--green); }
+    .pay-state.partial { color: #b76b34; }
+    .pay-state svg { width: 12px; height: 12px; }
+    .row-action { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: #8a948e; }
+    .row-action:hover { background: #edf4ef; color: var(--green); }
+    .row-action svg { width: 15px; height: 15px; }
+    .empty-state { padding: 32px 16px; color: var(--muted); text-align: center; font-size: 12px; }
+    .right-column { display: grid; gap: 18px; }
+    .sales-panel { padding-bottom: 16px; }
+    .sales-panel .panel-head { padding-bottom: 9px; }
+    .sales-total { padding: 0 20px; font: 700 25px "Manrope", sans-serif; letter-spacing: -.6px; }
+    .sales-caption { display: flex; align-items: center; gap: 5px; padding: 7px 20px 2px; color: var(--muted); font-size: 10px; }
+    .sales-caption strong { color: var(--green); }
+    .chart { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; height: 103px; padding: 13px 20px 0; }
+    .chart-day { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; height: 100%; }
+    .chart-bar { width: min(25px, 75%); min-height: 8px; border-radius: 4px 4px 2px 2px; background: #dcece2; transition: background .2s, height .35s; }
+    .chart-bar:hover, .chart-bar.today { background: var(--green); }
+    .chart-label { color: #9aa39e; font-size: 9px; }
+    .chart-label.today { color: var(--green); font-weight: 700; }
+    .quick-panel { padding-bottom: 8px; }
+    .quick-list { padding: 0 14px 0 20px; }
+    .quick-item { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-top: 1px solid #f0f2f0; }
+    .quick-item:first-child { border-top: 0; }
+    .product-photo { display: block; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; background-color: #e9eee9; background-position: center; background-size: cover; }
+    .photo-rice { background-image: url("https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=120&q=80"); }
+    .photo-bake { background-image: url("https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=120&q=80"); }
+    .photo-juice { background-image: url("https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=120&q=80"); }
+    .quick-name { color: var(--ink); font-size: 11px; font-weight: 700; }
+    .quick-meta { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .quick-amount { margin-left: auto; color: #627068; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .mobile-nav { display: none; }
+    .modal-backdrop { position: fixed; z-index: 20; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(22, 33, 28, .42); }
+    .modal-backdrop.open { display: flex; animation: fade-in .16s ease-out; }
+    .modal { width: min(470px, 100%); max-height: min(760px, 95vh); overflow-y: auto; border-radius: 12px; background: #fff; box-shadow: var(--shadow); animation: rise-in .2s ease-out; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 21px 23px 17px; border-bottom: 1px solid var(--line); }
+    .modal-head h2 { margin: 0; font: 700 17px "Manrope", sans-serif; }
+    .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .modal-close { display: grid; place-items: center; width: 29px; height: 29px; border: 0; border-radius: 7px; background: #f4f6f4; color: #6f7973; }
+    .modal-close svg { width: 16px; height: 16px; }
+    .order-form { display: grid; gap: 14px; padding: 20px 23px 22px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: #56625b; font-size: 10px; font-weight: 700; }
+    .field input, .field select { width: 100%; min-height: 39px; padding: 0 11px; border: 1px solid #dfe5e0; border-radius: 7px; outline: 0; background: #fff; color: var(--ink); font-size: 11px; }
+    .field input:focus, .field select:focus { border-color: #80ae91; box-shadow: 0 0 0 3px rgba(35,123,91,.1); }
+    .form-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 5px; }
+    .cancel-button { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #59645e; font-size: 11px; font-weight: 600; }
+    .save-button { min-height: 38px; padding: 0 15px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font-size: 11px; font-weight: 700; }
+    .toast { position: fixed; z-index: 30; right: 22px; bottom: 22px; display: flex; align-items: center; gap: 9px; padding: 12px 16px; border: 1px solid #d7e9dd; border-radius: 8px; background: white; color: var(--ink); box-shadow: var(--shadow); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(10px); transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast svg { width: 16px; height: 16px; color: var(--green); }
+    .content { display: none; }
+    .shop-content { width: min(1320px, 100%); margin: 0 auto; padding: 32px 42px 48px; }
+    .shop-content .welcome-row { margin-bottom: 22px; }
+    .shop-content h1 { font-size: 25px; }
+    .shop-eyebrow { margin-bottom: 7px; color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .demo-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 9px; padding: 5px 8px; border-radius: 5px; background: #fff1e5; color: #a66030; vertical-align: 3px; font: 700 9px "DM Sans", sans-serif; letter-spacing: .3px; }
+    .demo-badge::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .shop-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
+    .shop-stat { padding: 15px 17px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .shop-stat-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 600; }
+    .shop-stat-value { margin-top: 12px; font: 700 22px/1 "Manrope", sans-serif; letter-spacing: -.4px; }
+    .shop-stat-note { margin-top: 7px; color: #89938d; font-size: 9px; }
+    .shop-stat-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--green-soft); color: var(--green); }
+    .shop-stat:nth-child(2) .shop-stat-icon { background: var(--blue-soft); color: var(--blue); }
+    .shop-stat:nth-child(3) .shop-stat-icon { background: var(--orange-soft); color: var(--orange); }
+    .shop-stat:nth-child(4) .shop-stat-icon { background: var(--red-soft); color: var(--red); }
+    .shop-stat-icon svg { width: 15px; height: 15px; }
+    .shop-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .75fr); gap: 15px; align-items: start; }
+    .shop-panel { min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .shop-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px 13px; }
+    .shop-panel-title { margin: 0; font: 700 14px "Manrope", sans-serif; }
+    .shop-panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .shop-tools { display: flex; align-items: center; gap: 8px; }
+    .product-search { width: 165px; height: 33px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: 0; font-size: 10px; }
+    .product-search:focus { border-color: #80ae91; box-shadow: 0 0 0 3px rgba(35,123,91,.08); }
+    .category-tabs { display: flex; gap: 4px; padding: 0 15px 12px; overflow-x: auto; scrollbar-width: none; }
+    .category-tabs::-webkit-scrollbar { display: none; }
+    .category-tab { flex: 0 0 auto; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: #78827d; font-size: 10px; font-weight: 600; }
+    .category-tab.active { background: #eaf3ed; color: var(--green-dark); }
+    .products-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 0 15px 16px; }
+    .product-tile { position: relative; display: flex; min-width: 0; min-height: 114px; flex-direction: column; align-items: flex-start; padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-align: left; transition: border-color .16s, background .16s, transform .16s; }
+    .product-tile:hover:not(:disabled) { transform: translateY(-2px); border-color: #9dc2a8; background: #fbfdfb; }
+    .product-tile:disabled { cursor: not-allowed; opacity: .48; }
+    .product-glyph { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 8px; background: #f0f3ed; color: #647765; font: 700 10px "Manrope", sans-serif; }
+    .product-tile:nth-child(3n + 2) .product-glyph { background: #fff1e6; color: #ad6b3b; }
+    .product-tile:nth-child(3n) .product-glyph { background: #edf2ff; color: #5271b2; }
+    .product-name { width: 100%; overflow: hidden; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .product-price { margin-top: 4px; color: var(--green-dark); font-size: 11px; font-weight: 700; }
+    .product-stock { position: absolute; top: 13px; right: 10px; color: #8b958f; font-size: 8px; }
+    .product-stock.low { color: var(--red); font-weight: 700; }
+    .no-products { grid-column: 1 / -1; padding: 27px 12px; color: var(--muted); text-align: center; font-size: 11px; }
+    .cart-panel { position: sticky; top: 14px; }
+    .cart-clear { border: 0; background: transparent; color: #89938d; font-size: 9px; font-weight: 600; }
+    .cart-clear:hover { color: var(--red); }
+    .cart-items { min-height: 105px; max-height: 225px; overflow-y: auto; padding: 0 17px; }
+    .cart-empty { display: grid; min-height: 105px; place-content: center; color: #99a29c; text-align: center; font-size: 10px; line-height: 1.6; }
+    .cart-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 0; border-bottom: 1px solid #f0f2f0; }
+    .cart-product-name { overflow: hidden; color: var(--ink); font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .cart-line-price { color: #5e6a63; font-size: 10px; font-weight: 700; }
+    .qty-control { display: inline-flex; align-items: center; gap: 8px; color: #66716b; font-size: 9px; }
+    .qty-button { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: #526058; font-size: 13px; line-height: 1; }
+    .cart-summary { padding: 12px 17px 0; }
+    .cart-total-row { display: flex; justify-content: space-between; padding: 5px 0; color: #758079; font-size: 10px; }
+    .cart-total-row.grand { margin-top: 5px; padding: 11px 0; border-top: 1px solid var(--line); color: var(--ink); font-size: 12px; font-weight: 700; }
+    .payment-label { padding: 3px 17px 7px; color: #77827b; font-size: 9px; font-weight: 700; }
+    .payment-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 0 17px 13px; }
+    .payment-option { min-height: 31px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #6d7871; font-size: 9px; font-weight: 600; }
+    .payment-option.active { border-color: #8ab79a; background: #eef6f0; color: var(--green-dark); }
+    .complete-sale { display: flex; width: calc(100% - 34px); min-height: 39px; align-items: center; justify-content: center; gap: 8px; margin: 0 17px 17px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font-size: 10px; font-weight: 700; transition: background .16s; }
+    .complete-sale:hover:not(:disabled) { background: var(--green-dark); }
+    .complete-sale:disabled { cursor: not-allowed; opacity: .48; }
+    .complete-sale svg { width: 15px; height: 15px; }
+    .low-stock-panel { margin-top: 13px; }
+    .low-stock-list { padding: 0 17px 10px; }
+    .low-stock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid #f0f2f0; font-size: 10px; }
+    .low-stock-row:first-child { border-top: 0; }
+    .low-stock-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .low-stock-count { flex: 0 0 auto; color: var(--red); font-size: 9px; font-weight: 700; }
+    .stock-ok { padding: 11px 0; color: var(--muted); font-size: 10px; }
+    .wide-panel { margin-top: 15px; }
+    .section-link { border: 0; background: transparent; color: var(--green); font-size: 10px; font-weight: 700; }
+    .shop-table-wrap { overflow-x: auto; }
+    .shop-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .shop-table th { padding: 10px 14px; background: #fafbfa; color: #96a09a; font-size: 8px; font-weight: 700; letter-spacing: .45px; text-transform: uppercase; white-space: nowrap; }
+    .shop-table td { padding: 11px 14px; border-top: 1px solid #f0f2f0; color: #58645d; font-size: 10px; white-space: nowrap; }
+    .shop-table th:first-child, .shop-table td:first-child { padding-left: 18px; }
+    .shop-table th:last-child, .shop-table td:last-child { padding-right: 18px; }
+    .table-product { color: var(--ink); font-weight: 700; }
+    .stock-pill { display: inline-flex; padding: 4px 7px; border-radius: 5px; background: #eaf5ed; color: #397c58; font-size: 8px; font-weight: 700; }
+    .stock-pill.low { background: #fff0ee; color: #bb5c52; }
+    .restock-button { padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--green); font-size: 8px; font-weight: 700; }
+    .report-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, .8fr); gap: 18px; padding: 0 18px 18px; }
+    .report-chart { display: flex; height: 130px; align-items: flex-end; justify-content: space-around; gap: 9px; padding-top: 12px; border-bottom: 1px solid var(--line); }
+    .report-day { display: flex; height: 100%; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+    .report-bar { width: min(25px, 75%); min-height: 4px; border-radius: 4px 4px 0 0; background: #dcece2; }
+    .report-bar.today { background: var(--green); }
+    .report-day-label { padding-bottom: 7px; color: #8b958f; font-size: 8px; }
+    .report-day-label.today { color: var(--green); font-weight: 700; }
+    .payment-summary { display: grid; align-content: center; gap: 12px; padding: 10px 0; }
+    .payment-summary-row { display: flex; align-items: center; gap: 8px; color: #69756e; font-size: 9px; }
+    .payment-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .payment-summary-row:nth-child(2) .payment-dot { background: var(--blue); }
+    .payment-summary-row:nth-child(3) .payment-dot { background: var(--orange); }
+    .payment-summary-row strong { margin-left: auto; color: var(--ink); font-size: 10px; }
+    .product-modal .field input, .product-modal .field select { font-size: 11px; }
+    .product-modal .form-footer { padding-top: 6px; }
+    .shop-toast { position: fixed; z-index: 40; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; padding: 11px 14px; border: 1px solid #d7e9dd; border-radius: 8px; background: #fff; color: var(--ink); box-shadow: var(--shadow); font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s ease; }
+    .shop-toast.show { opacity: 1; transform: translateY(0); }
+    .shop-toast svg { width: 15px; height: 15px; color: var(--green); }
+    .mobile-cart-bar { display: none; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise-in { from { opacity: .7; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 1100px) {
+      .app-shell { grid-template-columns: 218px minmax(0, 1fr); }
+      .topbar { padding-right: 28px; padding-left: 28px; }
+      .content { padding-right: 28px; padding-left: 28px; }
+      .dashboard-grid { grid-template-columns: minmax(0, 1.45fr) minmax(230px, .8fr); gap: 13px; }
+      .stats { gap: 9px; }
+      .stat-card { padding-right: 13px; padding-left: 13px; }
+      td, th { padding-right: 8px; padding-left: 8px; }
+      .shop-content { padding-right: 28px; padding-left: 28px; }
+      .shop-grid { grid-template-columns: minmax(0, 1.35fr) minmax(250px, .8fr); gap: 12px; }
+      .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 850px) {
+      .app-shell { display: block; padding-bottom: 67px; }
+      .sidebar { display: none; }
+      .topbar { min-height: 65px; padding: 0 22px; }
+      .content { padding: 28px 22px 35px; }
+      .mobile-brand { display: flex; align-items: center; gap: 9px; font: 800 15px "Manrope", sans-serif; }
+      .mobile-brand .brand-mark { width: 31px; height: 31px; border-radius: 10px; }
+      .crumb { display: none; }
+      .mobile-nav { position: fixed; z-index: 10; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,255,255,.96); backdrop-filter: blur(12px); }
+      .mobile-nav button { display: grid; justify-items: center; gap: 3px; border: 0; background: transparent; color: #89938d; font-size: 9px; }
+      .mobile-nav button.active { color: var(--green); font-weight: 700; }
+      .mobile-nav svg { width: 18px; height: 18px; }
+      .shop-content { padding: 26px 22px 35px; }
+      .shop-grid { grid-template-columns: minmax(0, 1fr) minmax(250px, .78fr); }
+      .mobile-cart-bar.visible { position: fixed; z-index: 9; right: 12px; bottom: calc(59px + env(safe-area-inset-bottom)); left: 12px; display: flex; min-height: 51px; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px 7px 14px; border: 1px solid #dce5de; border-radius: 9px; background: rgba(255,255,255,.97); box-shadow: 0 6px 20px rgba(34,49,42,.12); }
+      .mobile-cart-info { display: grid; gap: 3px; }
+      .mobile-cart-info strong { color: var(--ink); font-size: 10px; }
+      .mobile-cart-info span { color: var(--muted); font-size: 9px; }
+      .mobile-cart-button { min-height: 35px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font-size: 10px; font-weight: 700; }
+    }
+    @media (max-width: 680px) {
+      .topbar { min-height: 61px; padding: 0 15px; }
+      .content { padding: 23px 15px 28px; }
+      .shop-content { padding: 22px 15px 30px; }
+      .top-actions { gap: 7px; }
+      .top-actions .icon-button { width: 34px; height: 34px; }
+      .new-order { min-height: 35px; padding: 0 10px; font-size: 10px; }
+      .new-order svg { width: 14px; height: 14px; }
+      .welcome-row { align-items: flex-start; margin-bottom: 19px; }
+      h1 { font-size: 23px; }
+      .date-pill { display: none; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 13px; }
+      .stat-card { padding: 13px; }
+      .stat-value { margin-top: 11px; font-size: 21px; }
+      .dashboard-grid { grid-template-columns: 1fr; gap: 13px; }
+      .panel-head { padding-right: 15px; padding-left: 15px; }
+      .filter-row { padding-right: 12px; padding-left: 12px; }
+      .filter-tab { padding: 7px; }
+      .filter-tab span { display: none; }
+      .table-wrap { overflow: visible; }
+      table, tbody { display: block; width: 100%; }
+      thead { display: none; }
+      tbody { padding: 0 14px; }
+      tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-top: 1px solid #f0f2f0; }
+      tbody tr:first-child { border-top: 0; }
+      td { display: block; padding: 0 !important; border: 0; white-space: normal; }
+      td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+      td:nth-child(2) { grid-column: 1; grid-row: 3; padding-left: 38px !important; color: #76817a; font-size: 10px; }
+      td:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
+      td:nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; }
+      td:nth-child(5) { grid-column: 1; grid-row: 4; padding-left: 38px !important; }
+      td:nth-child(6) { grid-column: 2; grid-row: 3 / span 2; justify-self: end; align-self: center; }
+      .item-name { max-width: 200px; }
+      .right-column { grid-template-columns: 1fr; }
+      .shop-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+      .shop-stat { padding: 12px; }
+      .shop-stat-value { margin-top: 10px; font-size: 20px; }
+      .shop-grid { grid-template-columns: 1fr; gap: 12px; }
+      .cart-panel { position: static; grid-row: 1; }
+      .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding-right: 11px; padding-left: 11px; }
+      .product-tile { min-height: 103px; padding: 9px; }
+      .product-search { width: 118px; }
+      .shop-panel-head { padding-right: 13px; padding-left: 13px; }
+      .shop-table th, .shop-table td { padding-right: 9px; padding-left: 9px; }
+      .report-grid { grid-template-columns: 1fr; gap: 8px; }
+      .payment-summary { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .payment-summary-row { flex-wrap: wrap; }
+      .payment-summary-row strong { margin-left: 0; }
+    }
+    @media (max-width: 430px) {
+      .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .product-tile { min-height: 108px; padding: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <section class="auth-shell" id="auth-shell" hidden aria-live="polite">
+    <div class="auth-card">
+      <a class="auth-brand" href="#"><span class="brand-mark">S</span>Shopwise</a>
+      <div id="auth-view"><p class="shop-eyebrow">A clearer day at the till</p><h1 id="auth-title">Sign in to your shop</h1><p class="auth-description" id="auth-description">Record sales, follow stock, and see your daily totals.</p>
+        <form class="auth-form" id="auth-form"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="primary-button" id="auth-submit" type="submit">Sign in</button></form>
+        <p class="auth-switch" id="forgot-password-wrap"><button type="button" class="text-button" id="forgot-password">Forgot password?</button></p>
+        <p class="auth-switch"><span id="auth-switch-label">New to Shopwise?</span> <button type="button" class="text-button" id="auth-switch">Create an account</button></p>
+      </div>
+      <div id="password-reset-view" hidden><p class="shop-eyebrow">Account recovery</p><h1>Choose a new password</h1><p class="auth-description">Use at least 8 characters for your new password.</p><form class="auth-form" id="password-reset-form"><label for="new-password">New password</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required><button class="primary-button" type="submit">Update password</button></form></div>
+      <div id="setup-view" hidden><p class="shop-eyebrow">One last step</p><h1>Set up your shop</h1><p class="auth-description">Give your workspace a name. You can add products once you’re in.</p><form class="auth-form" id="shop-form"><label for="shop-name">Shop name</label><input id="shop-name" name="name" required minlength="2" maxlength="100" placeholder="e.g. Chisomo Mini Mart"><button class="primary-button" type="submit">Create shop</button></form></div>
+      <div id="shop-select-view" hidden><p class="shop-eyebrow">Your workspace</p><h1>Choose a shop</h1><p class="auth-description">Select the shop you want to open.</p><div id="shop-list" class="shop-list"></div><button class="text-button" id="create-another-shop" type="button">Create another shop</button><button class="signout-button" id="signout-from-shop-list" type="button">Sign out</button></div>
+      <div class="auth-notice" id="auth-notice" role="status" hidden></div>
+      <div id="config-view" hidden><p class="shop-eyebrow">Setup needed</p><h1>Connect your shop database</h1><p class="auth-description">Add your Supabase project URL and publishable anon key to the app environment, then rebuild.</p><p class="config-code">VITE_SUPABASE_URL<br>VITE_SUPABASE_ANON_KEY</p><p class="auth-footnote">Never add a service-role key to browser code.</p></div>
+      <div id="demo-view" hidden><p class="shop-eyebrow">Local preview</p><h1>Try the shop demo</h1><p class="auth-description">This sample account stays in this browser only. Don’t use it for real business records.</p><button class="primary-button" id="start-demo" type="button">Open demo shop</button><p class="auth-footnote">Demo mode must be disabled before deploying a live service.</p></div>
+      <p class="auth-footnote" id="auth-footnote">Your shop data is private to your account.</p>
+    </div>
+  </section>
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v9L12 22l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 8.7 7.5 4.2 7.5-4.2M12 13v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div><span class="brand-name">Shopwise</span><span class="brand-caption">Shop management</span></div>
+      </div>
+      <p class="nav-label">Workspace</p>
+      <nav class="nav-list">
+        <button class="nav-item active" type="button" data-nav="Overview"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Overview</button>
+        <button class="nav-item" type="button" data-nav="Sales"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h14v16H5zM8.5 8h7M8.5 11.5h7M8.5 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sales<span class="nav-count" id="nav-count">0</span></button>
+        <button class="nav-item" type="button" data-nav="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4.5 7.8 12 12l7.5-4.2M12 12v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Inventory</button>
+        <button class="nav-item" type="button" data-nav="Reports"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m8 10V5m8 14v-7M2.5 21h19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Reports</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="help-panel">
+        <div class="help-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M9.1 9a3 3 0 1 1 5.2 2c-1.1 1.1-2.3 1.6-2.3 3M12 17.5v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <strong>Shop support</strong><p>Keep sales and stock in one simple place.</p><button class="help-link" type="button" id="help-link">Getting started <span aria-hidden="true">&#8594;</span></button>
+      </div>
+      <div class="profile"><div class="avatar" id="profile-avatar">MM</div><div><div class="profile-name" id="profile-name">Shop owner</div><div class="profile-role" id="profile-shop-name">Your shop</div></div><button class="signout-button" id="signout" type="button">Sign out</button></div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="mobile-brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v9L12 22l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 8.7 7.5 4.2 7.5-4.2M12 13v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Shopwise</div>
+        <div class="crumb">Workspace <span aria-hidden="true">/</span> <b id="crumb-page">Overview</b></div>
+        <div class="top-actions">
+          <span class="connection-status" id="connection-status" role="status" hidden>Offline · sales paused</span>
+          <button class="icon-button" type="button" aria-label="Search products" title="Search products" id="focus-search"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+          <button class="new-order" type="button" id="add-product"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Add product</span></button>
+        </div>
+      </header>
+      <div class="shop-content" id="shop-content">
+        <div class="welcome-row">
+          <div><div class="shop-eyebrow" id="today-label">Your shop at a glance <span class="demo-badge" id="demo-badge" hidden>DEMO DATA</span></div><h1>Good morning, <span id="greeting-name">shop owner</span></h1><p class="welcome-sub">A clear view of today's sales and stock at <span id="welcome-shop-name">your shop</span>.</p></div>
+          <div class="date-pill" id="today-date"></div>
+        </div>
+        <section class="shop-stats" aria-label="Shop summary">
+          <article class="shop-stat"><div class="shop-stat-label">Sales today<span class="shop-stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18.5V12M10 18.5V6M16 18.5v-9M22 18.5H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="shop-stat-value" id="today-sales">K0</div><div class="shop-stat-note">Recorded sales for today</div></article>
+          <article class="shop-stat"><div class="shop-stat-label">Transactions<span class="shop-stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h14v16H5zM8.5 8h7M8.5 11.5h7M8.5 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="shop-stat-value" id="today-transactions">0</div><div class="shop-stat-note">Sales recorded today</div></article>
+          <article class="shop-stat"><div class="shop-stat-label">Items in stock<span class="shop-stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4.5 7.8 12 12l7.5-4.2M12 12v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div><div class="shop-stat-value" id="stock-count">0</div><div class="shop-stat-note">Units across your products</div></article>
+          <article class="shop-stat"><div class="shop-stat-label">Low stock<span class="shop-stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 2.8 20h18.4L12 3.5ZM12 9v4.5m0 3v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="shop-stat-value" id="low-stock-count">0</div><div class="shop-stat-note">Need a restock soon</div></article>
+        </section>
+        <div class="shop-grid">
+          <section class="shop-panel" id="sell-section" aria-labelledby="sell-title">
+            <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="sell-title">Record a sale</h2><p class="shop-panel-subtitle">Tap an item to add it to the basket.</p></div><div class="shop-tools"><input class="product-search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product"></div></div>
+            <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Product categories"><button class="category-tab active" type="button" data-category="All">All items</button><button class="category-tab" type="button" data-category="Groceries">Groceries</button><button class="category-tab" type="button" data-category="Drinks">Drinks</button><button class="category-tab" type="button" data-category="Household">Household</button></div>
+            <div class="products-grid" id="products-grid"></div>
+          </section>
+          <aside>
+            <section class="shop-panel cart-panel" aria-labelledby="cart-title">
+              <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="cart-title">Current sale <span id="cart-count" style="color:var(--muted);font:500 10px 'DM Sans',sans-serif">(0 items)</span></h2><p class="shop-panel-subtitle">Ready to check out.</p></div><button class="cart-clear" id="clear-cart" type="button">Clear</button></div>
+              <div class="cart-items" id="cart-items"></div>
+              <div class="cart-summary"><div class="cart-total-row"><span>Subtotal</span><strong id="cart-subtotal">K0</strong></div><div class="cart-total-row grand"><span>Total</span><strong id="cart-total">K0</strong></div></div>
+              <div class="payment-label">Payment method</div>
+              <div class="payment-options" role="group" aria-label="Payment method"><button class="payment-option active" type="button" data-method="Cash">Cash</button><button class="payment-option" type="button" data-method="Mobile money">Mobile money</button><button class="payment-option" type="button" data-method="Credit">Credit</button></div>
+              <button class="complete-sale" id="complete-sale" type="button" disabled><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16l-1.5 13h-13L4 7ZM8 7a4 4 0 0 1 8 0M9 11v5m6-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Complete sale</button>
+            </section>
+            <section class="shop-panel low-stock-panel" aria-labelledby="low-stock-title"><div class="shop-panel-head"><div><h2 class="shop-panel-title" id="low-stock-title">Stock running low</h2><p class="shop-panel-subtitle">Items at or below their reorder level.</p></div><button class="section-link" type="button" data-scroll="inventory-section">View stock</button></div><div class="low-stock-list" id="low-stock-list"></div></section>
+          </aside>
+        </div>
+        <section class="shop-panel wide-panel" id="sales-section" aria-labelledby="sales-title">
+          <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="sales-title">Recent sales</h2><p class="shop-panel-subtitle">Your latest recorded transactions.</p></div><button class="section-link" type="button" data-scroll="reports-section">Sales report</button></div>
+          <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Sale</th><th>Time</th><th>Items</th><th>Payment</th><th>Total</th></tr></thead><tbody id="sales-table"></tbody></table><div class="empty-state" id="sales-empty" hidden>No sales recorded yet. Add items to a sale and check out.</div></div>
+        </section>
+        <section class="shop-panel wide-panel" id="inventory-section" aria-labelledby="inventory-title">
+          <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="inventory-title">Product stock</h2><p class="shop-panel-subtitle">Current quantities and selling prices.</p></div><button class="section-link" type="button" id="inventory-add">+ Add product</button></div>
+          <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>In stock</th><th></th></tr></thead><tbody id="inventory-table"></tbody></table><div class="empty-state" id="inventory-empty" hidden>No products yet. Add your first product to start selling.</div></div>
+        </section>
+        <section class="shop-panel wide-panel" id="reports-section" aria-labelledby="report-title">
+          <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="report-title">Sales overview</h2><p class="shop-panel-subtitle">Recorded sales by day this week.</p></div><span class="demo-badge" id="report-demo-badge" hidden style="margin-left:0;vertical-align:0">SAMPLE WEEK</span></div>
+          <div class="report-grid"><div class="report-chart" id="report-chart" aria-label="Weekly sales chart"></div><div class="payment-summary"><div class="payment-summary-row"><span class="payment-dot"></span>Cash<strong id="cash-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Mobile money<strong id="mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Credit<strong id="credit-total">K0</strong></div></div></div>
+        </section>
+      </div>
+      <div class="content">
+        <div class="welcome-row">
+          <div><div class="eyebrow">Monday, 7 December</div><h1>Good morning, Mary</h1><p class="welcome-sub">Here's how Mum's Kitchen is doing today.</p></div>
+          <div class="date-pill"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Today, 7 Dec 2026</div>
+        </div>
+        <section class="stats" aria-label="Today's summary">
+          <article class="stat-card"><div class="stat-top">Today's sales<span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18.5V12M10 18.5V6M16 18.5v-9M22 18.5H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="stat-value" id="sales-stat">K0</div><div class="stat-note"><span class="positive">+12.5%</span> <span>vs. yesterday</span></div></article>
+          <article class="stat-card"><div class="stat-top">Orders today<span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h14v16H5zM8.5 8h7M8.5 11.5h7M8.5 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="stat-value" id="orders-stat">0</div><div class="stat-note"><span class="attention" id="preparing-note">0 to prepare</span></div></article>
+          <article class="stat-card"><div class="stat-top">Awaiting payment<span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5.5" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M3 9.5h18M7 14h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></div><div class="stat-value" id="unpaid-stat">K0</div><div class="stat-note">Across <span id="unpaid-count">0</span> orders</div></article>
+          <article class="stat-card"><div class="stat-top">Repeat customers<span class="stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="stat-value" id="repeat-stat">0</div><div class="stat-note">This month</div></article>
+        </section>
+        <div class="dashboard-grid">
+          <section class="panel orders-panel" aria-labelledby="orders-heading">
+            <div class="panel-head"><div><h2 class="panel-title" id="orders-heading">Recent orders</h2><p class="panel-subtitle">Keep track of what's coming in.</p></div><button class="view-all" type="button" id="view-all">View all <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <div class="filter-row">
+              <div class="filter-tabs" role="tablist" aria-label="Filter orders">
+                <button class="filter-tab active" role="tab" aria-selected="true" type="button" data-filter="All">All <span id="all-count">0</span></button>
+                <button class="filter-tab" role="tab" aria-selected="false" type="button" data-filter="Preparing">Preparing <span id="preparing-count">0</span></button>
+                <button class="filter-tab" role="tab" aria-selected="false" type="button" data-filter="Ready">Ready</button>
+                <button class="filter-tab" role="tab" aria-selected="false" type="button" data-filter="Completed">Completed</button>
+              </div>
+              <div class="search-wrap" id="search-wrap" style="display:none"><input id="order-search" type="search" placeholder="Search orders" aria-label="Search orders" style="width:130px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:10px"></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Order</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead><tbody id="orders-body"></tbody></table><div class="empty-state" id="empty-state" hidden>No orders here yet. Add one to get started.</div></div>
+          </section>
+          <div class="right-column">
+            <section class="panel sales-panel" aria-labelledby="sales-heading">
+              <div class="panel-head"><div><h2 class="panel-title" id="sales-heading">Sales this week</h2><p class="panel-subtitle">A little progress adds up.</p></div><button class="icon-button" type="button" aria-label="Sales options" title="Sales options" style="width:29px;height:29px"><svg viewBox="0 0 24 24" fill="none"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></svg></button></div>
+              <div class="sales-total" id="weekly-sales">K0</div><div class="sales-caption"><strong>+8.2%</strong> <span>compared to last week</span></div>
+              <div class="chart" aria-label="Sales chart Monday to Sunday"><div class="chart-day"><div class="chart-bar today" style="height:39%"></div><span class="chart-label today">Mon</span></div><div class="chart-day"><div class="chart-bar" style="height:56%"></div><span class="chart-label">Tue</span></div><div class="chart-day"><div class="chart-bar" style="height:46%"></div><span class="chart-label">Wed</span></div><div class="chart-day"><div class="chart-bar" style="height:75%"></div><span class="chart-label">Thu</span></div><div class="chart-day"><div class="chart-bar" style="height:63%"></div><span class="chart-label">Fri</span></div><div class="chart-day"><div class="chart-bar" style="height:90%"></div><span class="chart-label">Sat</span></div><div class="chart-day"><div class="chart-bar" style="height:52%"></div><span class="chart-label">Sun</span></div></div>
+            </section>
+            <section class="panel quick-panel" aria-labelledby="popular-heading">
+              <div class="panel-head"><div><h2 class="panel-title" id="popular-heading">Popular this week</h2><p class="panel-subtitle">Your most ordered items.</p></div><button class="view-all" type="button" id="products-link">All items</button></div>
+              <div class="quick-list"><div class="quick-item"><span class="product-photo photo-rice" role="img" aria-label="Fresh lunch bowl"></span><div><div class="quick-name">Lunch bowl</div><div class="quick-meta">18 orders this week</div></div><span class="quick-amount">K65</span></div><div class="quick-item"><span class="product-photo photo-bake" role="img" aria-label="Fresh pastries"></span><div><div class="quick-name">Scones box</div><div class="quick-meta">12 orders this week</div></div><span class="quick-amount">K45</span></div><div class="quick-item"><span class="product-photo photo-juice" role="img" aria-label="Fresh juice"></span><div><div class="quick-name">Fresh juice</div><div class="quick-meta">9 orders this week</div></div><span class="quick-amount">K25</span></div></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <button class="active" type="button" data-nav="Overview"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Home</button>
+    <button type="button" data-nav="Sell"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16l-1.5 13h-13L4 7ZM8 7a4 4 0 0 1 8 0M9 11v5m6-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sell</button>
+    <button type="button" data-nav="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4.5 7.8 12 12l7.5-4.2M12 12v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Stock</button>
+    <button type="button" data-nav="Reports"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m8 10V5m8 14v-7M2.5 21h19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Reports</button>
+  </nav>
+  <div class="mobile-cart-bar" id="mobile-cart-bar" aria-live="polite"><div class="mobile-cart-info"><strong id="mobile-cart-count">0 items in basket</strong><span id="mobile-cart-total">K0 total</span></div><button class="mobile-cart-button" type="button" id="mobile-cart-button">Review basket</button></div>
+  <div class="modal-backdrop" id="product-modal" role="presentation">
+    <section class="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+      <div class="modal-head"><div><h2 id="product-modal-title">Add a product</h2><p>Set the item name, price, and current stock.</p></div><button class="modal-close" type="button" id="close-product-modal" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <form class="order-form" id="product-form"><div class="field"><label for="product-name-input">Product name</label><input id="product-name-input" name="name" required maxlength="60" placeholder="e.g. Cooking oil 2L"></div><div class="form-row"><div class="field"><label for="product-category-input">Category</label><select id="product-category-input" name="category"><option>Groceries</option><option>Drinks</option><option>Household</option><option>Other</option></select></div><div class="field"><label for="product-price-input">Selling price (K)</label><input id="product-price-input" name="price" type="number" min="0.01" step="0.01" required placeholder="0.00"></div></div><div class="form-row"><div class="field"><label for="product-stock-input">Current stock</label><input id="product-stock-input" name="stock" type="number" min="0" step="1" required placeholder="0"></div><div class="field"><label for="product-reorder-input">Low stock alert at</label><input id="product-reorder-input" name="reorderAt" type="number" min="0" step="1" value="5" required></div></div><div class="form-footer"><button class="cancel-button" type="button" id="cancel-product-modal">Cancel</button><button class="save-button" type="submit">Save product</button></div></form>
+    </section>
+  </div>
+  <div class="shop-toast" id="shop-toast" role="status"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shop-toast-message">Saved</span></div>
+  <div class="modal-backdrop" id="modal-backdrop" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head"><div><h2 id="modal-title">Add a new order</h2><p>Keep every customer order in one place.</p></div><button class="modal-close" type="button" id="close-modal" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <form class="order-form" id="order-form">
+        <div class="field"><label for="customer-input">Customer name</label><input id="customer-input" name="customer" required placeholder="e.g. Chipo Banda" autocomplete="name"></div>
+        <div class="field"><label for="item-input">What did they order?</label><input id="item-input" name="item" required placeholder="e.g. Lunch bowl x 2"></div>
+        <div class="form-row"><div class="field"><label for="amount-input">Order total (K)</label><input id="amount-input" name="amount" type="number" min="1" step="0.01" required placeholder="0.00"></div><div class="field"><label for="status-input">Order status</label><select id="status-input" name="status"><option>Preparing</option><option>Ready</option><option>Completed</option></select></div></div>
+        <div class="form-row"><div class="field"><label for="payment-input">Payment status</label><select id="payment-input" name="payment"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option><option value="Part-paid">Part-paid</option></select></div><div class="field"><label for="method-input">Payment method</label><select id="method-input" name="method"><option>Mobile money</option><option>Cash</option><option>Bank transfer</option></select></div></div>
+        <div class="form-footer"><button class="cancel-button" type="button" id="cancel-modal">Cancel</button><button class="save-button" type="submit">Save order</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="toast-message">Order saved</span></div>
+  <script type="text/plain" id="retired-prototype-script">
+    const seedProducts = [
+      { id: "P-001", name: "Cooking oil 2L", category: "Groceries", price: 78, stock: 8, reorderAt: 5 },
+      { id: "P-002", name: "Breakfast meal 5kg", category: "Groceries", price: 112, stock: 3, reorderAt: 5 },
+      { id: "P-003", name: "Sugar 2kg", category: "Groceries", price: 56, stock: 18, reorderAt: 6 },
+      { id: "P-004", name: "Bottled water 1.5L", category: "Drinks", price: 12, stock: 24, reorderAt: 8 },
+      { id: "P-005", name: "Orange drink 500ml", category: "Drinks", price: 15, stock: 5, reorderAt: 6 },
+      { id: "P-006", name: "Laundry soap", category: "Household", price: 22, stock: 14, reorderAt: 5 },
+      { id: "P-007", name: "Eggs tray", category: "Groceries", price: 78, stock: 2, reorderAt: 4 },
+      { id: "P-008", name: "Bath soap 4-pack", category: "Household", price: 38, stock: 11, reorderAt: 4 },
+      { id: "P-009", name: "Maize meal 25kg", category: "Groceries", price: 295, stock: 7, reorderAt: 3 }
+    ];
+    const productStorageKey = "shopwise-demo-products-v1";
+    const salesStorageKey = "shopwise-demo-sales-v1";
+    const readStorage = (key, fallback) => {
+      try {
+        const stored = localStorage.getItem(key);
+        return stored ? JSON.parse(stored) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    let products = readStorage(productStorageKey, seedProducts);
+    const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const todayKey = dateKey(new Date());
+    const sampleSales = [
+      { id: "S-208", method: "Mobile money", createdAt: new Date(Date.now() - 24 * 60000).toISOString(), items: [{ productId: "P-001", name: "Cooking oil 2L", quantity: 1, unitPrice: 78 }, { productId: "P-004", name: "Bottled water 1.5L", quantity: 2, unitPrice: 12 }], total: 102 },
+      { id: "S-207", method: "Cash", createdAt: new Date(Date.now() - 71 * 60000).toISOString(), items: [{ productId: "P-009", name: "Maize meal 25kg", quantity: 1, unitPrice: 295 }, { productId: "P-003", name: "Sugar 2kg", quantity: 1, unitPrice: 56 }], total: 351 },
+      { id: "S-206", method: "Credit", createdAt: new Date(Date.now() - 128 * 60000).toISOString(), items: [{ productId: "P-006", name: "Laundry soap", quantity: 2, unitPrice: 22 }, { productId: "P-005", name: "Orange drink 500ml", quantity: 1, unitPrice: 15 }], total: 59 }
+    ];
+    let sales = readStorage(salesStorageKey, sampleSales);
+    const cart = new Map();
+    let selectedCategory = "All";
+    let selectedPayment = "Cash";
+    const money = (amount) => `K${Number(amount).toLocaleString("en-ZM", { minimumFractionDigits: Number(amount) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    const persist = () => {
+      try {
+        localStorage.setItem(productStorageKey, JSON.stringify(products));
+        localStorage.setItem(salesStorageKey, JSON.stringify(sales));
+      } catch {
+        showToast("Browser storage is unavailable");
+      }
+    };
+    const productsGrid = document.getElementById("products-grid");
+    const cartItems = document.getElementById("cart-items");
+    const productModal = document.getElementById("product-modal");
+    const todaySales = () => sales.filter((sale) => dateKey(new Date(sale.createdAt)) === todayKey);
+    const currentCart = () => [...cart.entries()].map(([id, quantity]) => ({ product: products.find((product) => product.id === id), quantity })).filter((line) => line.product);
+    const cartTotal = () => currentCart().reduce((total, line) => total + line.product.price * line.quantity, 0);
+    function showToast(message) {
+      document.getElementById("shop-toast-message").textContent = message;
+      const toast = document.getElementById("shop-toast");
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timeout);
+      showToast.timeout = window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+    function renderCategories() {
+      const categoryNames = ["All", ...new Set(products.map((product) => product.category))];
+      if (!categoryNames.includes(selectedCategory)) selectedCategory = "All";
+      document.getElementById("category-tabs").innerHTML = categoryNames.map((category) => `<button class="category-tab ${selectedCategory === category ? "active" : ""}" type="button" role="tab" aria-selected="${selectedCategory === category}" data-category="${escapeHtml(category)}">${category === "All" ? "All items" : escapeHtml(category)}</button>`).join("");
+    }
+    function renderProducts() {
+      const search = document.getElementById("product-search").value.trim().toLowerCase();
+      const visible = products.filter((product) => (selectedCategory === "All" || product.category === selectedCategory) && product.name.toLowerCase().includes(search));
+      productsGrid.innerHTML = visible.length ? visible.map((product) => {
+        const reserved = cart.get(product.id) || 0;
+        const available = Math.max(0, product.stock - reserved);
+        const glyph = product.name.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
+        return `<button class="product-tile" type="button" data-product-id="${escapeHtml(product.id)}" aria-label="Add ${escapeHtml(product.name)}, ${money(product.price)}, ${available} in stock" ${available === 0 ? "disabled" : ""}><span class="product-stock ${available <= product.reorderAt ? "low" : ""}">${available} left</span><span class="product-glyph" aria-hidden="true">${escapeHtml(glyph)}</span><span class="product-name">${escapeHtml(product.name)}</span><span class="product-price">${money(product.price)}</span></button>`;
+      }).join("") : `<div class="no-products">No products match. Try another search or category.</div>`;
+    }
+    function renderCart() {
+      const lines = currentCart();
+      const quantity = lines.reduce((total, line) => total + line.quantity, 0);
+      const total = cartTotal();
+      document.getElementById("cart-count").textContent = `(${quantity} ${quantity === 1 ? "item" : "items"})`;
+      document.getElementById("mobile-cart-count").textContent = `${quantity} ${quantity === 1 ? "item" : "items"} in basket`;
+      document.getElementById("mobile-cart-total").textContent = `${money(total)} total`;
+      document.getElementById("mobile-cart-bar").classList.toggle("visible", quantity > 0);
+      document.getElementById("cart-subtotal").textContent = money(total);
+      document.getElementById("cart-total").textContent = money(total);
+      document.getElementById("complete-sale").disabled = quantity === 0;
+      cartItems.innerHTML = lines.length ? lines.map(({ product, quantity: count }) => `<div class="cart-row"><span class="cart-product-name">${escapeHtml(product.name)}</span><span class="cart-line-price">${money(product.price * count)}</span><div class="qty-control"><button class="qty-button" type="button" data-quantity="${escapeHtml(product.id)}" data-change="-1" aria-label="Remove one ${escapeHtml(product.name)}">−</button><span>${count}</span><button class="qty-button" type="button" data-quantity="${escapeHtml(product.id)}" data-change="1" aria-label="Add one ${escapeHtml(product.name)}">+</button></div></div>`).join("") : `<div class="cart-empty">Your basket is empty.<br>Tap a product to add it.</div>`;
+    }
+    function renderSales() {
+      const sorted = [...sales].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const today = todaySales();
+      document.getElementById("sales-table").innerHTML = sorted.slice(0, 8).map((sale) => {
+        const time = new Intl.DateTimeFormat("en-ZM", { hour: "numeric", minute: "2-digit" }).format(new Date(sale.createdAt));
+        const itemCount = sale.items.reduce((total, item) => total + item.quantity, 0);
+        return `<tr><td class="table-product">${escapeHtml(sale.id)}</td><td>${time}</td><td>${itemCount} ${itemCount === 1 ? "item" : "items"}</td><td>${escapeHtml(sale.method)}</td><td class="table-product">${money(sale.total)}</td></tr>`;
+      }).join("");
+      document.getElementById("sales-empty").hidden = sorted.length > 0;
+      document.getElementById("today-sales").textContent = money(today.reduce((total, sale) => total + sale.total, 0));
+      document.getElementById("today-transactions").textContent = today.length;
+      document.getElementById("nav-count").textContent = today.length;
+      const paymentTotals = { Cash: 0, "Mobile money": 0, Credit: 0 };
+      today.forEach((sale) => { paymentTotals[sale.method] = (paymentTotals[sale.method] || 0) + sale.total; });
+      document.getElementById("cash-total").textContent = money(paymentTotals.Cash);
+      document.getElementById("mobile-total").textContent = money(paymentTotals["Mobile money"]);
+      document.getElementById("credit-total").textContent = money(paymentTotals.Credit);
+    }
+    function renderInventory() {
+      const lowStock = products.filter((product) => product.stock <= product.reorderAt);
+      const units = products.reduce((total, product) => total + product.stock, 0);
+      document.getElementById("stock-count").textContent = units.toLocaleString("en-ZM");
+      document.getElementById("low-stock-count").textContent = lowStock.length;
+      document.getElementById("low-stock-list").innerHTML = lowStock.length ? lowStock.slice(0, 5).map((product) => `<div class="low-stock-row"><span class="low-stock-name">${escapeHtml(product.name)}</span><span class="low-stock-count">${product.stock} left</span></div>`).join("") : `<div class="stock-ok">All products are above their reorder level.</div>`;
+      document.getElementById("inventory-table").innerHTML = products.map((product) => `<tr><td class="table-product">${escapeHtml(product.name)}</td><td>${escapeHtml(product.category)}</td><td>${money(product.price)}</td><td><span class="stock-pill ${product.stock <= product.reorderAt ? "low" : ""}">${product.stock} units</span></td><td><button class="restock-button" type="button" data-restock="${escapeHtml(product.id)}">Restock +5</button></td></tr>`).join("");
+      document.getElementById("inventory-empty").hidden = products.length > 0;
+    }
+    function renderReport() {
+      const now = new Date();
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      const days = Array.from({ length: 7 }, (_, index) => {
+        const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index);
+        const key = dateKey(day);
+        const total = sales.filter((sale) => dateKey(new Date(sale.createdAt)) === key).reduce((sum, sale) => sum + sale.total, 0);
+        return { day, key, total };
+      });
+      const maximum = Math.max(1, ...days.map((day) => day.total));
+      document.getElementById("report-chart").innerHTML = days.map(({ day, key, total }) => `<div class="report-day"><div class="report-bar ${key === todayKey ? "today" : ""}" style="height:${Math.max(4, total / maximum * 88)}%" title="${money(total)}"></div><span class="report-day-label ${key === todayKey ? "today" : ""}">${new Intl.DateTimeFormat("en", { weekday: "short" }).format(day)}</span></div>`).join("");
+    }
+    function render() {
+      renderCategories();
+      renderProducts();
+      renderCart();
+      renderSales();
+      renderInventory();
+      renderReport();
+      document.getElementById("today-date").innerHTML = `<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${new Intl.DateTimeFormat("en-ZM", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}`;
+    }
+    function addToCart(productId) {
+      const product = products.find((item) => item.id === productId);
+      const quantity = cart.get(productId) || 0;
+      if (!product || quantity >= product.stock) return showToast("No more stock available for this item");
+      cart.set(productId, quantity + 1);
+      renderProducts();
+      renderCart();
+    }
+    function openProductModal() {
+      productModal.classList.add("open");
+      window.setTimeout(() => document.getElementById("product-name-input").focus(), 60);
+    }
+    function closeProductModal() {
+      productModal.classList.remove("open");
+    }
+    function scrollToSection(sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    document.getElementById("add-product").addEventListener("click", openProductModal);
+    document.getElementById("inventory-add").addEventListener("click", openProductModal);
+    document.getElementById("close-product-modal").addEventListener("click", closeProductModal);
+    document.getElementById("cancel-product-modal").addEventListener("click", closeProductModal);
+    productModal.addEventListener("click", (event) => { if (event.target === productModal) closeProductModal(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeProductModal(); });
+    document.getElementById("product-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const name = formData.get("name").trim();
+      if (products.some((product) => product.name.toLowerCase() === name.toLowerCase())) return showToast("That product is already in your list");
+      products.unshift({ id: `P-${Date.now()}`, name, category: formData.get("category"), price: Number(formData.get("price")), stock: Number(formData.get("stock")), reorderAt: Number(formData.get("reorderAt")) });
+      selectedCategory = "All";
+      event.currentTarget.reset();
+      document.getElementById("product-reorder-input").value = 5;
+      closeProductModal();
+      persist();
+      render();
+      showToast("Product added to your shop");
+    });
+    productsGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-product-id]");
+      if (button) addToCart(button.dataset.productId);
+    });
+    document.getElementById("category-tabs").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      selectedCategory = button.dataset.category;
+      renderCategories();
+      renderProducts();
+    });
+    document.getElementById("product-search").addEventListener("input", renderProducts);
+    cartItems.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-quantity]");
+      if (!button) return;
+      const product = products.find((item) => item.id === button.dataset.quantity);
+      const next = (cart.get(button.dataset.quantity) || 0) + Number(button.dataset.change);
+      if (next <= 0) cart.delete(button.dataset.quantity);
+      else if (product && next <= product.stock) cart.set(button.dataset.quantity, next);
+      renderProducts();
+      renderCart();
+    });
+    document.getElementById("clear-cart").addEventListener("click", () => { cart.clear(); renderProducts(); renderCart(); });
+    document.querySelectorAll(".payment-option").forEach((button) => button.addEventListener("click", () => {
+      selectedPayment = button.dataset.method;
+      document.querySelectorAll(".payment-option").forEach((option) => option.classList.toggle("active", option === button));
+    }));
+    document.getElementById("complete-sale").addEventListener("click", () => {
+      const lines = currentCart();
+      if (!lines.length) return;
+      if (lines.some((line) => line.quantity > line.product.stock)) return showToast("Update the basket: stock changed");
+      const lastNumber = Math.max(208, ...sales.map((sale) => Number(sale.id.split("-")[1]) || 0));
+      const sale = { id: `S-${lastNumber + 1}`, method: selectedPayment, createdAt: new Date().toISOString(), items: lines.map(({ product, quantity }) => ({ productId: product.id, name: product.name, quantity, unitPrice: product.price })), total: cartTotal() };
+      lines.forEach(({ product, quantity }) => { product.stock -= quantity; });
+      sales.unshift(sale);
+      cart.clear();
+      persist();
+      render();
+      showToast(`${sale.id} recorded · ${money(sale.total)}`);
+    });
+    document.getElementById("inventory-table").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-restock]");
+      if (!button) return;
+      const product = products.find((item) => item.id === button.dataset.restock);
+      if (!product) return;
+      product.stock += 5;
+      persist();
+      render();
+      showToast(`${product.name} restocked by 5`);
+    });
+    document.getElementById("focus-search").addEventListener("click", () => {
+      scrollToSection("sell-section");
+      document.getElementById("product-search").focus();
+    });
+    document.getElementById("mobile-cart-button").addEventListener("click", () => scrollToSection("cart-title"));
+    document.getElementById("help-link").addEventListener("click", () => showToast("Shop setup guide coming soon"));
+    document.querySelectorAll("[data-scroll]").forEach((button) => button.addEventListener("click", () => scrollToSection(button.dataset.scroll)));
+    document.querySelectorAll("[data-nav]").forEach((button) => button.addEventListener("click", () => {
+      const name = button.dataset.nav;
+      const sections = { Overview: "shop-content", Sales: "sales-section", Sell: "sell-section", Inventory: "inventory-section", Reports: "reports-section" };
+      document.querySelectorAll("[data-nav]").forEach((item) => item.classList.toggle("active", item.dataset.nav === name));
+      document.getElementById("crumb-page").textContent = name === "Sell" ? "Sales" : name;
+      scrollToSection(sections[name] || "shop-content");
+    }));
+    render();
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
