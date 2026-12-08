@@ -17,6 +17,7 @@ const state = {
   signup: false,
   checkoutKey: null,
   checkoutLocked: false,
+  checkoutInFlight: false,
 };
 
 const authShell = byId("auth-shell");
@@ -172,8 +173,8 @@ function renderCart() {
   byId("mobile-cart-bar").classList.toggle("visible", quantity > 0);
   byId("cart-subtotal").textContent = money(total);
   byId("cart-total").textContent = money(total);
-  byId("complete-sale").disabled = quantity === 0 || state.checkoutLocked || (!state.demo && !navigator.onLine);
-  byId("complete-sale").textContent = state.checkoutLocked ? "Retry same sale" : "Complete sale";
+  byId("complete-sale").disabled = quantity === 0 || state.checkoutInFlight || (!state.demo && !navigator.onLine);
+  byId("complete-sale").textContent = state.checkoutInFlight ? "Recording sale…" : state.checkoutLocked ? "Retry same sale" : "Complete sale";
   byId("clear-cart").disabled = state.checkoutLocked;
   byId("cart-items").innerHTML = lines.length ? lines.map(({ product, quantity: count }) => `
     <div class="cart-row"><span class="cart-product-name">${safeText(product.name)}</span><span class="cart-line-price">${money(product.price * count)}</span>
@@ -251,6 +252,7 @@ function resetCart() {
   state.cart.clear();
   state.checkoutKey = null;
   state.checkoutLocked = false;
+  state.checkoutInFlight = false;
 }
 
 function addToCart(productId) {
@@ -410,11 +412,12 @@ async function submitProduct(event) {
 
 async function completeSale() {
   const lines = currentCart();
-  if (!lines.length || state.checkoutLocked) return;
+  if (!lines.length || state.checkoutInFlight) return;
   if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before recording this sale");
   if (lines.some((line) => line.quantity > line.product.stock)) return showToast("Update the basket: stock changed");
   if (!state.checkoutKey) state.checkoutKey = crypto.randomUUID();
   state.checkoutLocked = true;
+  state.checkoutInFlight = true;
   renderCart();
   renderProducts();
   try {
@@ -445,6 +448,7 @@ async function completeSale() {
     showToast("Sale recorded");
   } catch (error) {
     state.checkoutLocked = true;
+    state.checkoutInFlight = false;
     renderCart();
     renderProducts();
     showToast(`${error.message || "Checkout result is uncertain"}. Retry to safely confirm.`);
