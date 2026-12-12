@@ -212,7 +212,11 @@
     .demo-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 9px; padding: 5px 8px; border-radius: 5px; background: #fff1e5; color: #a66030; vertical-align: 3px; font: 700 9px "DM Sans", sans-serif; letter-spacing: .3px; }
     .demo-badge::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
     .shop-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
-    .shop-stat { padding: 15px 17px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .shop-stat { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 7px 22px rgba(34, 49, 42, .035); transition: transform .18s, box-shadow .18s; }
+    .shop-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .shop-stat:first-child { border-color: var(--green); background: var(--green); color: var(--paper); }
+    .shop-stat:first-child .shop-stat-label, .shop-stat:first-child .shop-stat-note { color: rgba(255, 255, 255, .76); }
+    .shop-stat:first-child .shop-stat-icon { background: rgba(255, 255, 255, .16); color: var(--paper); }
     .shop-stat-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 600; }
     .shop-stat-value { margin-top: 12px; font: 700 22px/1 "Manrope", sans-serif; letter-spacing: -.4px; }
     .shop-stat-note { margin-top: 7px; color: #89938d; font-size: 9px; }
@@ -221,8 +225,24 @@
     .shop-stat:nth-child(3) .shop-stat-icon { background: var(--orange-soft); color: var(--orange); }
     .shop-stat:nth-child(4) .shop-stat-icon { background: var(--red-soft); color: var(--red); }
     .shop-stat-icon svg { width: 15px; height: 15px; }
+    .insight-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, .85fr); gap: 15px; margin-bottom: 15px; }
+    .insight-chart-panel, .activity-panel { min-width: 0; overflow: hidden; }
+    .insight-chart-total { padding: 0 18px; font: 700 25px/1.1 "Manrope", sans-serif; letter-spacing: -.6px; }
+    .insight-chart-caption { padding: 6px 18px 0; color: var(--muted); font-size: 10px; }
+    .dashboard-report-chart { height: 145px; margin: 0 18px; }
+    .dashboard-activity { padding: 0 18px 12px; }
+    .dashboard-activity-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+    .dashboard-activity-row:first-child { border-top: 0; }
+    .dashboard-activity-icon { display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--green-soft); color: var(--green); }
+    .dashboard-activity-icon.mobile { background: var(--blue-soft); color: var(--blue); }
+    .dashboard-activity-icon.credit { background: var(--orange-soft); color: var(--orange); }
+    .dashboard-activity-copy { min-width: 0; }
+    .dashboard-activity-copy strong { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .dashboard-activity-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .dashboard-activity-amount { margin-left: auto; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .dashboard-empty { padding: 24px 8px; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.5; }
     .shop-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .75fr); gap: 15px; align-items: start; }
-    .shop-panel { min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .shop-panel { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 7px 22px rgba(34, 49, 42, .035); }
     .shop-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px 13px; }
     .shop-panel-title { margin: 0; font: 700 14px "Manrope", sans-serif; }
     .shop-panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
@@ -405,8 +425,9 @@
       .item-name { max-width: 200px; }
       .right-column { grid-template-columns: 1fr; }
       .shop-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-      .shop-stat { padding: 12px; }
+      .shop-stat { padding: 13px; }
       .shop-stat-value { margin-top: 10px; font-size: 20px; }
+      .insight-grid { grid-template-columns: 1fr; gap: 12px; }
       .shop-grid { grid-template-columns: 1fr; gap: 12px; }
       .cart-panel { position: static; grid-row: 1; }
       .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding-right: 11px; padding-left: 11px; }
@@ -487,6 +508,17 @@
           <article class="shop-stat"><div class="shop-stat-label">Items in stock<span class="shop-stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4.5 7.8 12 12l7.5-4.2M12 12v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div><div class="shop-stat-value" id="stock-count">0</div><div class="shop-stat-note">Units across your products</div></article>
           <article class="shop-stat"><div class="shop-stat-label">Low stock<span class="shop-stat-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 2.8 20h18.4L12 3.5ZM12 9v4.5m0 3v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="shop-stat-value" id="low-stock-count">0</div><div class="shop-stat-note">Need a restock soon</div></article>
         </section>
+        <div class="insight-grid">
+          <section class="shop-panel insight-chart-panel" aria-labelledby="dashboard-sales-heading">
+            <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="dashboard-sales-heading">Sales this week</h2><p class="shop-panel-subtitle">A live view of this week's recorded sales.</p></div><button class="section-link" type="button" data-scroll="reports-section">Full report</button></div>
+            <div class="insight-chart-total" id="dashboard-weekly-total">K0</div><div class="insight-chart-caption">Revenue so far this week</div>
+            <div class="report-chart dashboard-report-chart" id="dashboard-report-chart" aria-label="Weekly sales chart"></div>
+          </section>
+          <section class="shop-panel activity-panel" aria-labelledby="dashboard-activity-heading">
+            <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="dashboard-activity-heading">Recent activity</h2><p class="shop-panel-subtitle">Your latest recorded sales.</p></div><button class="section-link" type="button" data-scroll="sales-section">View all</button></div>
+            <div class="dashboard-activity" id="dashboard-activity" aria-live="polite"></div>
+          </section>
+        </div>
         <div class="shop-grid">
           <section class="shop-panel" id="sell-section" aria-labelledby="sell-title">
             <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="sell-title">Record a sale</h2><p class="shop-panel-subtitle">Tap an item to add it to the basket.</p></div><div class="shop-tools"><input class="product-search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product"></div></div>

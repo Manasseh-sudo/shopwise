@@ -314,9 +314,31 @@ function renderReport() {
     return { date, key, total };
   });
   const maximum = Math.max(1, ...days.map((day) => day.total));
-  byId("report-chart").innerHTML = days.map(({ date, key, total }) => `
+  const chart = days.map(({ date, key, total }) => `
     <div class="report-day"><div class="report-bar ${key === dateKey(now) ? "today" : ""}" style="height:${Math.max(4, total / maximum * 88)}%" title="${money(total)}"></div><span class="report-day-label ${key === dateKey(now) ? "today" : ""}">${new Intl.DateTimeFormat("en", { weekday: "short" }).format(date)}</span></div>`).join("");
+  byId("report-chart").innerHTML = chart;
+  byId("dashboard-report-chart").innerHTML = chart;
+  byId("dashboard-weekly-total").textContent = money(days.reduce((total, day) => total + day.total, 0));
+  renderDashboardActivity();
   renderProfitLoss();
+}
+
+function renderDashboardActivity() {
+  const recentSales = state.sales
+    .filter((sale) => sale.status !== "voided")
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 4);
+  byId("dashboard-activity").innerHTML = recentSales.length ? recentSales.map((sale) => {
+    const quantity = sale.items.reduce((total, item) => total + item.quantity, 0);
+    const reference = String(sale.id).startsWith("S-") ? sale.id : `#${String(sale.id).slice(0, 8)}`;
+    const time = new Intl.DateTimeFormat("en-ZM", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(sale.createdAt));
+    const payment = sale.method === "Mobile money" && sale.paymentConfirmationStatus !== "manually_confirmed"
+      ? "Mobile money · unconfirmed"
+      : sale.method;
+    const iconClass = sale.method === "Mobile money" ? "mobile" : sale.method === "Credit" ? "credit" : "";
+    const icon = sale.method === "Mobile money" ? "M" : sale.method === "Credit" ? "C" : "K";
+    return `<div class="dashboard-activity-row"><span class="dashboard-activity-icon ${iconClass}" aria-hidden="true">${icon}</span><div class="dashboard-activity-copy"><strong>Sale ${safeText(reference)}</strong><span>${quantity} ${quantity === 1 ? "item" : "items"} · ${safeText(payment)} · ${time}</span></div><strong class="dashboard-activity-amount">${money(sale.total)}</strong></div>`;
+  }).join("") : `<div class="dashboard-empty">No sales recorded yet. Complete a sale to see activity here.</div>`;
 }
 
 function renderTeam() {
@@ -1027,7 +1049,9 @@ function bindAppEvents() {
 async function startLiveApp() {
   bindAppEvents();
   if (Capacitor.isNativePlatform()) {
-    App.addListener("appUrlOpen", ({ url }) => void handleAuthDeepLink(url));
+    App.addListener("appUrlOpen", async ({ url }) => {
+      await handleAuthDeepLink(url);
+    });
   }
   supabase.auth.onAuthStateChange((event, session) => {
     queueMicrotask(() => {
