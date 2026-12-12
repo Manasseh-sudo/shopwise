@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f5">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#237b5b">
   <title>Shopwise | Small shop sales</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -62,6 +65,7 @@
     .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; margin-bottom: 42px; }
     .brand-mark { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 12px; color: #fff; background: var(--green); }
     .brand-mark svg { width: 21px; height: 21px; }
+    .brand-mark img { display: block; width: 25px; height: 25px; }
     .brand-name { font: 800 17px/1 "Manrope", sans-serif; letter-spacing: -.3px; }
     .brand-caption { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .45px; text-transform: uppercase; }
     .mobile-brand { display: none; }
@@ -256,8 +260,16 @@
     .cart-total-row.grand { margin-top: 5px; padding: 11px 0; border-top: 1px solid var(--line); color: var(--ink); font-size: 12px; font-weight: 700; }
     .payment-label { padding: 3px 17px 7px; color: #77827b; font-size: 9px; font-weight: 700; }
     .payment-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 0 17px 13px; }
-    .payment-option { min-height: 31px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #6d7871; font-size: 9px; font-weight: 600; }
+    .payment-option { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #6d7871; font-size: 10px; font-weight: 600; }
     .payment-option.active { border-color: #8ab79a; background: #eef6f0; color: var(--green-dark); }
+    .payment-details { display: grid; gap: 6px; padding: 0 17px 12px; }
+    .payment-details label { color: #56625b; font-size: 10px; font-weight: 700; }
+    .payment-details select, .payment-details input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid #dfe5e0; border-radius: 6px; background: #fff; color: var(--ink); font-size: 11px; }
+    .payment-help { color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .payment-confirm-status { display: block; margin-top: 3px; color: #9a5730; font-size: 9px; font-weight: 600; }
+    .payment-confirmed-status { display: block; margin-top: 3px; color: var(--green-dark); font-size: 9px; font-weight: 600; }
+    .confirm-mobile-button { min-height: 44px; padding: 0 8px; border: 1px solid #e6c49f; border-radius: 6px; background: #fff9f1; color: #86501e; font-size: 9px; font-weight: 700; }
+    .confirm-mobile-button + .void-sale-button { margin-left: 5px; }
     .complete-sale { display: flex; width: calc(100% - 34px); min-height: 39px; align-items: center; justify-content: center; gap: 8px; margin: 0 17px 17px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font-size: 10px; font-weight: 700; transition: background .16s; }
     .complete-sale:hover:not(:disabled) { background: var(--green-dark); }
     .complete-sale:disabled { cursor: not-allowed; opacity: .48; }
@@ -278,9 +290,16 @@
     .shop-table th:first-child, .shop-table td:first-child { padding-left: 18px; }
     .shop-table th:last-child, .shop-table td:last-child { padding-right: 18px; }
     .table-product { color: var(--ink); font-weight: 700; }
+    .void-sale-button { min-height: 44px; padding: 0 9px; border: 1px solid #f0d8d4; border-radius: 6px; background: #fff; color: #a74840; font-size: 10px; font-weight: 700; }
+    .void-sale-button:hover { background: var(--red-soft); }
+    .sale-voided td { color: #8a918d; }
+    .sale-voided .table-product { color: #8a918d; text-decoration: line-through; }
+    .sale-voided-label { color: #a74840; font-size: 10px; font-weight: 700; }
     .stock-pill { display: inline-flex; padding: 4px 7px; border-radius: 5px; background: #eaf5ed; color: #397c58; font-size: 8px; font-weight: 700; }
     .stock-pill.low { background: #fff0ee; color: #bb5c52; }
-    .restock-button { padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--green); font-size: 8px; font-weight: 700; }
+    .restock-button { min-height: 32px; padding: 0 11px; border: 1px solid #b8d5c1; border-radius: 6px; background: #f3faf5; color: var(--green-dark); font-size: 10px; font-weight: 700; cursor: pointer; }
+    .restock-button:hover { border-color: var(--green); background: #eaf5ed; }
+    .restock-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
     .report-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, .8fr); gap: 18px; padding: 0 18px 18px; }
     .report-chart { display: flex; height: 130px; align-items: flex-end; justify-content: space-around; gap: 9px; padding-top: 12px; border-bottom: 1px solid var(--line); }
     .report-day { display: flex; height: 100%; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -294,6 +313,23 @@
     .payment-summary-row:nth-child(2) .payment-dot { background: var(--blue); }
     .payment-summary-row:nth-child(3) .payment-dot { background: var(--orange); }
     .payment-summary-row strong { margin-left: auto; color: var(--ink); font-size: 10px; }
+    .finance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 18px 12px; }
+    .finance-card { padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfb; }
+    .finance-label { color: var(--muted); font-size: 9px; font-weight: 600; }
+    .finance-value { margin-top: 8px; font: 700 17px "Manrope", sans-serif; }
+    .finance-value.loss { color: var(--red); }
+    .finance-note { padding: 0 18px 16px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .finance-note.warning { color: #a66030; }
+    .cost-preview { min-height: 32px; padding: 8px 10px; border-radius: 6px; background: #f5f8f5; color: var(--muted); font-size: 10px; }
+    .cost-preview.loss { background: var(--red-soft); color: var(--red); }
+    .team-list { display: grid; gap: 8px; padding: 0 18px 16px; }
+    .team-member { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 7px; font-size: 10px; }
+    .team-member-email { overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+    .team-member-role { margin-left: auto; color: var(--muted); font-size: 9px; text-transform: capitalize; }
+    .remove-cashier-button { min-height: 30px; padding: 0 9px; border: 1px solid #f0d8d4; border-radius: 6px; background: white; color: var(--red); font-size: 9px; font-weight: 700; }
+    .team-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 18px 12px; }
+    .team-form input { min-width: 0; min-height: 38px; padding: 0 10px; border: 1px solid #dfe5e0; border-radius: 6px; font-size: 10px; }
+    .team-help { padding: 0 18px 16px; color: var(--muted); font-size: 9px; line-height: 1.5; }
     .product-modal .field input, .product-modal .field select { font-size: 11px; }
     .product-modal .form-footer { padding-top: 6px; }
     .shop-toast { position: fixed; z-index: 40; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; padding: 11px 14px; border: 1px solid #d7e9dd; border-radius: 8px; background: #fff; color: var(--ink); box-shadow: var(--shadow); font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s ease; }
@@ -317,7 +353,7 @@
     @media (max-width: 850px) {
       .app-shell { display: block; padding-bottom: 67px; }
       .sidebar { display: none; }
-      .topbar { min-height: 65px; padding: 0 22px; }
+      .topbar { min-height: 65px; padding: env(safe-area-inset-top) 22px 0; }
       .content { padding: 28px 22px 35px; }
       .mobile-brand { display: flex; align-items: center; gap: 9px; font: 800 15px "Manrope", sans-serif; }
       .mobile-brand .brand-mark { width: 31px; height: 31px; border-radius: 10px; }
@@ -335,7 +371,7 @@
       .mobile-cart-button { min-height: 35px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--green); color: #fff; font-size: 10px; font-weight: 700; }
     }
     @media (max-width: 680px) {
-      .topbar { min-height: 61px; padding: 0 15px; }
+      .topbar { min-height: 61px; padding: env(safe-area-inset-top) 15px 0; }
       .content { padding: 23px 15px 28px; }
       .shop-content { padding: 22px 15px 30px; }
       .top-actions { gap: 7px; }
@@ -379,9 +415,11 @@
       .shop-panel-head { padding-right: 13px; padding-left: 13px; }
       .shop-table th, .shop-table td { padding-right: 9px; padding-left: 9px; }
       .report-grid { grid-template-columns: 1fr; gap: 8px; }
-      .payment-summary { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .payment-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .payment-summary-row { flex-wrap: wrap; }
       .payment-summary-row strong { margin-left: 0; }
+      .finance-grid { grid-template-columns: 1fr; gap: 8px; }
+      .team-form { grid-template-columns: 1fr; }
     }
     @media (max-width: 430px) {
       .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -393,17 +431,17 @@
 <body>
   <section class="auth-shell" id="auth-shell" hidden aria-live="polite">
     <div class="auth-card">
-      <a class="auth-brand" href="#"><span class="brand-mark">S</span>Shopwise</a>
+      <a class="auth-brand" href="#"><span class="brand-mark"><img src="/shopwise-mark.svg" alt=""></span>Shopwise</a>
       <div id="auth-view"><p class="shop-eyebrow">A clearer day at the till</p><h1 id="auth-title">Sign in to your shop</h1><p class="auth-description" id="auth-description">Record sales, follow stock, and see your daily totals.</p>
         <form class="auth-form" id="auth-form"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="primary-button" id="auth-submit" type="submit">Sign in</button></form>
         <p class="auth-switch" id="forgot-password-wrap"><button type="button" class="text-button" id="forgot-password">Forgot password?</button></p>
         <p class="auth-switch"><span id="auth-switch-label">New to Shopwise?</span> <button type="button" class="text-button" id="auth-switch">Create an account</button></p>
       </div>
       <div id="password-reset-view" hidden><p class="shop-eyebrow">Account recovery</p><h1>Choose a new password</h1><p class="auth-description">Use at least 8 characters for your new password.</p><form class="auth-form" id="password-reset-form"><label for="new-password">New password</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required><button class="primary-button" type="submit">Update password</button></form></div>
-      <div id="setup-view" hidden><p class="shop-eyebrow">One last step</p><h1>Set up your shop</h1><p class="auth-description">Give your workspace a name. You can add products once you’re in.</p><form class="auth-form" id="shop-form"><label for="shop-name">Shop name</label><input id="shop-name" name="name" required minlength="2" maxlength="100" placeholder="e.g. Chisomo Mini Mart"><button class="primary-button" type="submit">Create shop</button></form></div>
+      <div id="setup-view" hidden><p class="shop-eyebrow">One last step</p><h1>Set up your shop</h1><p class="auth-description">Create a shop as an owner. If you’re joining as a cashier, ask the shop owner to add this registered email before creating a shop.</p><form class="auth-form" id="shop-form"><label for="shop-name">Shop name</label><input id="shop-name" name="name" required minlength="2" maxlength="100" placeholder="e.g. Chisomo Mini Mart"><button class="primary-button" type="submit">Create shop</button></form></div>
       <div id="shop-select-view" hidden><p class="shop-eyebrow">Your workspace</p><h1>Choose a shop</h1><p class="auth-description">Select the shop you want to open.</p><div id="shop-list" class="shop-list"></div><button class="text-button" id="create-another-shop" type="button">Create another shop</button><button class="signout-button" id="signout-from-shop-list" type="button">Sign out</button></div>
       <div class="auth-notice" id="auth-notice" role="status" hidden></div>
-      <div id="config-view" hidden><p class="shop-eyebrow">Setup needed</p><h1>Connect your shop database</h1><p class="auth-description">Add your Supabase project URL and publishable anon key to the app environment, then rebuild.</p><p class="config-code">VITE_SUPABASE_URL<br>VITE_SUPABASE_ANON_KEY</p><p class="auth-footnote">Never add a service-role key to browser code.</p></div>
+      <div id="config-view" hidden><p class="shop-eyebrow">Setup needed</p><h1>Connect your shop database</h1><p class="auth-description">This app was built without its Supabase settings. Add these values to the build environment, then build and deploy it again:</p><p class="config-code">VITE_SUPABASE_URL<br>VITE_SUPABASE_ANON_KEY</p><p class="auth-footnote">On Cloudflare Workers, build-time Vite values must be available to the build; Worker runtime variables alone do not update this app. Use the Supabase publishable anon key only. Never add a service-role key to browser code.</p></div>
       <div id="demo-view" hidden><p class="shop-eyebrow">Local preview</p><h1>Try the shop demo</h1><p class="auth-description">This sample account stays in this browser only. Don’t use it for real business records.</p><button class="primary-button" id="start-demo" type="button">Open demo shop</button><p class="auth-footnote">Demo mode must be disabled before deploying a live service.</p></div>
       <p class="auth-footnote" id="auth-footnote">Your shop data is private to your account.</p>
     </div>
@@ -411,7 +449,7 @@
   <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" aria-label="Main navigation">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v9L12 22l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 8.7 7.5 4.2 7.5-4.2M12 13v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="brand-mark" aria-hidden="true"><img src="/shopwise-mark.svg" alt=""></div>
         <div><span class="brand-name">Shopwise</span><span class="brand-caption">Shop management</span></div>
       </div>
       <p class="nav-label">Workspace</p>
@@ -430,7 +468,7 @@
     </aside>
     <main>
       <header class="topbar">
-        <div class="mobile-brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v9L12 22l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 8.7 7.5 4.2 7.5-4.2M12 13v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Shopwise</div>
+        <div class="mobile-brand"><div class="brand-mark" aria-hidden="true"><img src="/shopwise-mark.svg" alt=""></div>Shopwise</div>
         <div class="crumb">Workspace <span aria-hidden="true">/</span> <b id="crumb-page">Overview</b></div>
         <div class="top-actions">
           <span class="connection-status" id="connection-status" role="status" hidden>Offline · sales paused</span>
@@ -460,8 +498,13 @@
               <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="cart-title">Current sale <span id="cart-count" style="color:var(--muted);font:500 10px 'DM Sans',sans-serif">(0 items)</span></h2><p class="shop-panel-subtitle">Ready to check out.</p></div><button class="cart-clear" id="clear-cart" type="button">Clear</button></div>
               <div class="cart-items" id="cart-items"></div>
               <div class="cart-summary"><div class="cart-total-row"><span>Subtotal</span><strong id="cart-subtotal">K0</strong></div><div class="cart-total-row grand"><span>Total</span><strong id="cart-total">K0</strong></div></div>
-              <div class="payment-label">Payment method</div>
+              <div class="payment-label">Payment method <span id="mobile-confirm-note" style="font-weight:400;color:var(--muted)" hidden>· verify it in your provider app</span></div>
               <div class="payment-options" role="group" aria-label="Payment method"><button class="payment-option active" type="button" data-method="Cash">Cash</button><button class="payment-option" type="button" data-method="Mobile money">Mobile money</button><button class="payment-option" type="button" data-method="Credit">Credit</button></div>
+              <div class="payment-details" id="mobile-payment-details" hidden>
+                <label for="mobile-payment-provider">Provider</label><select id="mobile-payment-provider"><option>MTN MoMo</option><option>Airtel Money</option></select>
+                <label for="mobile-payment-reference">Transaction reference</label><input id="mobile-payment-reference" type="text" minlength="3" maxlength="120" autocomplete="off" required placeholder="From the successful payment receipt">
+                <span class="payment-help">Confirm the successful payment, exact amount, and shop account in the provider app. Never enter a customer PIN.</span>
+              </div>
               <button class="complete-sale" id="complete-sale" type="button" disabled><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16l-1.5 13h-13L4 7ZM8 7a4 4 0 0 1 8 0M9 11v5m6-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Complete sale</button>
             </section>
             <section class="shop-panel low-stock-panel" aria-labelledby="low-stock-title"><div class="shop-panel-head"><div><h2 class="shop-panel-title" id="low-stock-title">Stock running low</h2><p class="shop-panel-subtitle">Items at or below their reorder level.</p></div><button class="section-link" type="button" data-scroll="inventory-section">View stock</button></div><div class="low-stock-list" id="low-stock-list"></div></section>
@@ -469,15 +512,29 @@
         </div>
         <section class="shop-panel wide-panel" id="sales-section" aria-labelledby="sales-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="sales-title">Recent sales</h2><p class="shop-panel-subtitle">Your latest recorded transactions.</p></div><button class="section-link" type="button" data-scroll="reports-section">Sales report</button></div>
-          <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Sale</th><th>Time</th><th>Items</th><th>Payment</th><th>Total</th></tr></thead><tbody id="sales-table"></tbody></table><div class="empty-state" id="sales-empty" hidden>No sales recorded yet. Add items to a sale and check out.</div></div>
+          <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Sale</th><th>Time</th><th>Items</th><th>Payment</th><th>Total</th><th>Action</th></tr></thead><tbody id="sales-table"></tbody></table><div class="empty-state" id="sales-empty" hidden>No sales recorded yet. Add items to a sale and check out.</div></div>
         </section>
         <section class="shop-panel wide-panel" id="inventory-section" aria-labelledby="inventory-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="inventory-title">Product stock</h2><p class="shop-panel-subtitle">Current quantities and selling prices.</p></div><button class="section-link" type="button" id="inventory-add">+ Add product</button></div>
-          <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>In stock</th><th></th></tr></thead><tbody id="inventory-table"></tbody></table><div class="empty-state" id="inventory-empty" hidden>No products yet. Add your first product to start selling.</div></div>
+          <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Product</th><th>Category</th><th id="inventory-cost-heading" hidden>Unit cost</th><th>Price</th><th id="inventory-margin-heading" hidden>Unit P/L</th><th>In stock</th><th>Action</th></tr></thead><tbody id="inventory-table"></tbody></table><div class="empty-state" id="inventory-empty" hidden>No products yet. Add your first product to start selling.</div></div>
         </section>
         <section class="shop-panel wide-panel" id="reports-section" aria-labelledby="report-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="report-title">Sales overview</h2><p class="shop-panel-subtitle">Recorded sales by day this week.</p></div><span class="demo-badge" id="report-demo-badge" hidden style="margin-left:0;vertical-align:0">SAMPLE WEEK</span></div>
-          <div class="report-grid"><div class="report-chart" id="report-chart" aria-label="Weekly sales chart"></div><div class="payment-summary"><div class="payment-summary-row"><span class="payment-dot"></span>Cash<strong id="cash-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Mobile money<strong id="mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Credit<strong id="credit-total">K0</strong></div></div></div>
+          <div class="report-grid"><div class="report-chart" id="report-chart" aria-label="Weekly sales chart"></div><div class="payment-summary"><div class="payment-summary-row"><span class="payment-dot"></span>Cash<strong id="cash-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Confirmed mobile money<strong id="mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Unconfirmed mobile money<strong id="unconfirmed-mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Credit<strong id="credit-total">K0</strong></div></div></div>
+          <div id="owner-finance" hidden>
+            <div class="finance-grid">
+              <article class="finance-card"><div class="finance-label">Today's cost of goods sold</div><div class="finance-value" id="today-cogs">K0</div></article>
+              <article class="finance-card"><div class="finance-label">Today's gross profit / loss</div><div class="finance-value" id="today-profit">K0</div></article>
+              <article class="finance-card"><div class="finance-label">This week's gross profit / loss</div><div class="finance-value" id="week-profit">K0</div></article>
+            </div>
+            <p class="finance-note" id="finance-note">Gross profit/loss is sales revenue minus recorded product costs; overheads are not included.</p>
+          </div>
+        </section>
+        <section class="shop-panel wide-panel" id="team-section" aria-labelledby="team-title" hidden>
+          <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="team-title">Team accounts</h2><p class="shop-panel-subtitle">Owners manage products, costs, stock, reports and cashier access. Cashiers can record sales.</p></div></div>
+          <form class="team-form" id="team-form"><input id="cashier-email" name="email" type="email" required autocomplete="off" placeholder="Cashier's registered email" aria-label="Cashier's registered email"><button class="save-button" type="submit">Add cashier</button></form>
+          <p class="team-help">The cashier must first create a Shopwise account with this email. They can sign in to this shop after you add them here.</p>
+          <div class="team-list" id="team-list"></div>
         </section>
       </div>
       <div class="content">
@@ -529,8 +586,8 @@
   <div class="mobile-cart-bar" id="mobile-cart-bar" aria-live="polite"><div class="mobile-cart-info"><strong id="mobile-cart-count">0 items in basket</strong><span id="mobile-cart-total">K0 total</span></div><button class="mobile-cart-button" type="button" id="mobile-cart-button">Review basket</button></div>
   <div class="modal-backdrop" id="product-modal" role="presentation">
     <section class="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
-      <div class="modal-head"><div><h2 id="product-modal-title">Add a product</h2><p>Set the item name, price, and current stock.</p></div><button class="modal-close" type="button" id="close-product-modal" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-      <form class="order-form" id="product-form"><div class="field"><label for="product-name-input">Product name</label><input id="product-name-input" name="name" required maxlength="60" placeholder="e.g. Cooking oil 2L"></div><div class="form-row"><div class="field"><label for="product-category-input">Category</label><select id="product-category-input" name="category"><option>Groceries</option><option>Drinks</option><option>Household</option><option>Other</option></select></div><div class="field"><label for="product-price-input">Selling price (K)</label><input id="product-price-input" name="price" type="number" min="0.01" step="0.01" required placeholder="0.00"></div></div><div class="form-row"><div class="field"><label for="product-stock-input">Current stock</label><input id="product-stock-input" name="stock" type="number" min="0" step="1" required placeholder="0"></div><div class="field"><label for="product-reorder-input">Low stock alert at</label><input id="product-reorder-input" name="reorderAt" type="number" min="0" step="1" value="5" required></div></div><div class="form-footer"><button class="cancel-button" type="button" id="cancel-product-modal">Cancel</button><button class="save-button" type="submit">Save product</button></div></form>
+      <div class="modal-head"><div><h2 id="product-modal-title">Add a product</h2><p>Enter unit cost before setting the selling price.</p></div><button class="modal-close" type="button" id="close-product-modal" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <form class="order-form" id="product-form"><div class="field"><label for="product-name-input">Product name</label><input id="product-name-input" name="name" required maxlength="60" placeholder="e.g. Cooking oil 2L"></div><div class="form-row"><div class="field"><label for="product-category-input">Category</label><select id="product-category-input" name="category"><option>Groceries</option><option>Drinks</option><option>Household</option><option>Other</option></select></div><div class="field"><label for="product-cost-input">Unit cost of goods (K)</label><input id="product-cost-input" name="cost" type="number" min="0" step="0.01" required placeholder="0.00"></div></div><div class="field"><label for="product-price-input">Selling price (K)</label><input id="product-price-input" name="price" type="number" min="0.01" step="0.01" required placeholder="0.00"><div class="cost-preview" id="cost-preview" aria-live="polite">Enter the unit cost and selling price to see gross profit or loss per item.</div></div><div class="form-row"><div class="field"><label for="product-stock-input">Current stock</label><input id="product-stock-input" name="stock" type="number" min="0" step="1" required placeholder="0"></div><div class="field"><label for="product-reorder-input">Low stock alert at</label><input id="product-reorder-input" name="reorderAt" type="number" min="0" step="1" value="5" required></div></div><div class="form-footer"><button class="cancel-button" type="button" id="cancel-product-modal">Cancel</button><button class="save-button" type="submit">Save product</button></div></form>
     </section>
   </div>
   <div class="shop-toast" id="shop-toast" role="status"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shop-toast-message">Saved</span></div>

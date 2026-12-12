@@ -1,3 +1,5 @@
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { createDemoSales, demoProducts } from "./demo-data.js";
 import { hasSupabaseConfig, isDemoMode, supabase } from "./supabase.js";
 
@@ -11,13 +13,16 @@ const state = {
   memberships: [],
   products: [],
   sales: [],
+  team: [],
   cart: new Map(),
   category: "All",
   paymentMethod: "Cash",
+  paymentProvider: "MTN MoMo",
   signup: false,
   checkoutKey: null,
   checkoutLocked: false,
   checkoutInFlight: false,
+  passwordRecoveryPending: false,
 };
 
 const authShell = byId("auth-shell");
@@ -101,10 +106,12 @@ function setShopIdentity() {
 }
 
 function normalizeProduct(product) {
+  const cost = product.unit_cost ?? product.cost;
   return {
     id: product.id,
     name: product.name,
     category: product.category,
+    cost: cost === null || cost === undefined || cost === "" ? null : Number(cost),
     price: Number(product.unit_price ?? product.price),
     stock: Number(product.stock_on_hand ?? product.stock),
     reorderAt: Number(product.reorder_level ?? product.reorderAt ?? 5),
@@ -117,6 +124,7 @@ function normalizeSale(sale) {
     name: item.product_name ?? item.name,
     quantity: Number(item.quantity),
     unitPrice: Number(item.unit_price ?? item.unitPrice),
+    unitCost: item.unit_cost ?? item.unitCost ?? null,
   }));
   return {
     id: sale.id,
@@ -124,6 +132,14 @@ function normalizeSale(sale) {
     createdAt: sale.created_at ?? sale.createdAt,
     items,
     total: Number(sale.total),
+    status: sale.status ?? "completed",
+    voidedAt: sale.voided_at ?? sale.voidedAt ?? null,
+    paymentProvider: sale.payment_provider ?? sale.paymentProvider ?? null,
+    paymentReference: sale.payment_reference ?? sale.paymentReference ?? null,
+    paymentConfirmationStatus: sale.payment_confirmation_status ?? sale.paymentConfirmationStatus ?? (sale.payment_method === "Mobile money" || sale.method === "Mobile money" ? "unverified" : "not_required"),
+    paymentConfirmedAt: sale.payment_confirmed_at ?? sale.paymentConfirmedAt ?? null,
+    costTotal: sale.cost_total ?? sale.costTotal ?? (items.every((item) => item.unitCost !== null) ? items.reduce((total, item) => total + Number(item.unitCost) * item.quantity, 0) : null),
+    costComplete: sale.cost_complete ?? sale.costComplete ?? (items.length > 0 && items.every((item) => item.unitCost !== null)),
   };
 }
 
@@ -139,7 +155,7 @@ function cartTotal() {
 
 function todaySales() {
   const today = dateKey(new Date());
-  return state.sales.filter((sale) => dateKey(new Date(sale.createdAt)) === today);
+  return state.sales.filter((sale) => sale.status !== "voided" && dateKey(new Date(sale.createdAt)) === today);
 }
 
 function renderCategories() {
@@ -184,6 +200,10 @@ function renderCart() {
     button.classList.toggle("active", button.dataset.method === state.paymentMethod);
     button.disabled = state.checkoutLocked;
   });
+  byId("mobile-payment-details").hidden = state.paymentMethod !== "Mobile money";
+  byId("mobile-confirm-note").hidden = state.paymentMethod !== "Mobile money";
+  byId("mobile-payment-provider").disabled = state.checkoutLocked;
+  byId("mobile-payment-reference").disabled = state.checkoutLocked;
 }
 
 function renderSales() {
@@ -192,28 +212,95 @@ function renderSales() {
   byId("sales-table").innerHTML = sorted.slice(0, 50).map((sale) => {
     const time = new Intl.DateTimeFormat("en-ZM", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(sale.createdAt));
     const quantity = sale.items.reduce((total, item) => total + item.quantity, 0);
-    return `<tr><td class="table-product">${safeText(String(sale.id).startsWith("S-") ? sale.id : `#${String(sale.id).slice(0, 8)}`)}</td><td>${time}</td><td>${quantity} ${quantity === 1 ? "item" : "items"}</td><td>${safeText(sale.method)}</td><td class="table-product">${money(sale.total)}</td></tr>`;
+    const isVoided = sale.status === "voided";
+    const isMobilePayment = sale.method === "Mobile money";
+    const isPaymentConfirmed = sale.paymentConfirmationStatus === "manually_confirmed";
+    const canVoid = state.demo || state.role === "owner";
+    const paymentDetails = isMobilePayment ? `<span class="${isPaymentConfirmed ? "payment-confirmed-status" : "payment-confirm-status"}">${isPaymentConfirmed ? `Manually confirmed${sale.paymentProvider ? ` · ${safeText(sale.paymentProvider)}` : ""}` : "Unconfirmed · verify receipt"}</span>` : "";
+    const confirmAction = isMobilePayment && !isPaymentConfirmed && !isVoided ? `<button class="confirm-mobile-button" type="button" data-confirm-mobile-payment="${safeText(sale.id)}">Confirm received</button>` : "";
+    const voidAction = canVoid && !isVoided ? `<button class="void-sale-button" type="button" data-void-sale="${safeText(sale.id)}" aria-label="Void sale ${safeText(String(sale.id))}">Void sale</button>` : "";
+    return `<tr class="${isVoided ? "sale-voided" : ""}"><td class="table-product">${safeText(String(sale.id).startsWith("S-") ? sale.id : `#${String(sale.id).slice(0, 8)}`)}</td><td>${time}</td><td>${quantity} ${quantity === 1 ? "item" : "items"}</td><td>${safeText(sale.method)}${paymentDetails}</td><td class="table-product">${money(sale.total)}</td><td>${isVoided ? '<span class="sale-voided-label">Voided</span>' : `${confirmAction}${voidAction}`}</td></tr>`;
   }).join("");
   byId("sales-empty").hidden = sorted.length > 0;
   byId("today-sales").textContent = money(daily.reduce((total, sale) => total + sale.total, 0));
   byId("today-transactions").textContent = daily.length;
   byId("nav-count").textContent = daily.length;
-  const totals = { Cash: 0, "Mobile money": 0, Credit: 0 };
-  daily.forEach((sale) => { totals[sale.method] = (totals[sale.method] || 0) + sale.total; });
+  const totals = { Cash: 0, "Mobile money": 0, unconfirmedMobile: 0, Credit: 0 };
+  daily.forEach((sale) => {
+    if (sale.method === "Mobile money") {
+      const key = sale.paymentConfirmationStatus === "manually_confirmed" ? "Mobile money" : "unconfirmedMobile";
+      totals[key] += sale.total;
+    } else {
+      totals[sale.method] = (totals[sale.method] || 0) + sale.total;
+    }
+  });
   byId("cash-total").textContent = money(totals.Cash);
   byId("mobile-total").textContent = money(totals["Mobile money"]);
+  byId("unconfirmed-mobile-total").textContent = money(totals.unconfirmedMobile);
   byId("credit-total").textContent = money(totals.Credit);
 }
 
 function renderInventory() {
   const lowStock = state.products.filter((product) => product.stock <= product.reorderAt);
+  const canSeeCosts = state.demo || state.role === "owner";
+  byId("inventory-cost-heading").hidden = !canSeeCosts;
+  byId("inventory-margin-heading").hidden = !canSeeCosts;
   byId("stock-count").textContent = state.products.reduce((total, product) => total + product.stock, 0).toLocaleString("en-ZM");
   byId("low-stock-count").textContent = lowStock.length;
   byId("low-stock-list").innerHTML = lowStock.length ? lowStock.slice(0, 5).map((product) => `
     <div class="low-stock-row"><span class="low-stock-name">${safeText(product.name)}</span><span class="low-stock-count">${product.stock} left</span></div>`).join("") : `<div class="stock-ok">All products are above their reorder level.</div>`;
-  byId("inventory-table").innerHTML = state.products.map((product) => `
-    <tr><td class="table-product">${safeText(product.name)}</td><td>${safeText(product.category)}</td><td>${money(product.price)}</td><td><span class="stock-pill ${product.stock <= product.reorderAt ? "low" : ""}">${product.stock} units</span></td><td>${state.demo || state.role === "owner" ? `<button class="restock-button" type="button" data-restock="${safeText(product.id)}">Restock +5</button>` : ""}</td></tr>`).join("");
+  byId("inventory-table").innerHTML = state.products.map((product) => {
+    const costCells = canSeeCosts
+      ? `<td>${product.cost === null ? "Not set" : money(product.cost)} <button class="restock-button" type="button" data-edit-cost="${safeText(product.id)}">${product.cost === null ? "Set cost" : "Edit cost"}</button></td><td class="${product.cost !== null && product.price < product.cost ? "sale-voided-label" : ""}">${product.cost === null ? "—" : money(product.price - product.cost)}</td>`
+      : "";
+    return `<tr><td class="table-product">${safeText(product.name)}</td><td>${safeText(product.category)}</td>${costCells}<td>${money(product.price)}</td><td><span class="stock-pill ${product.stock <= product.reorderAt ? "low" : ""}">${product.stock} units</span></td><td>${canSeeCosts ? `<button class="restock-button" type="button" data-restock="${safeText(product.id)}" aria-label="Restock ${safeText(product.name)} by 5 units">Restock +5</button>` : ""}</td></tr>`;
+  }).join("");
   byId("inventory-empty").hidden = state.products.length > 0;
+}
+
+function getCostSummary(sales) {
+  const completedSales = sales.filter((sale) => sale.status !== "voided");
+  const costDetails = completedSales.map((sale) => {
+    const derivedCost = sale.items?.length && sale.items.every((item) => item.unitCost !== null && item.unitCost !== undefined)
+      ? sale.items.reduce((total, item) => total + Number(item.unitCost) * item.quantity, 0)
+      : null;
+    return {
+      cost: sale.costTotal ?? derivedCost,
+      complete: sale.costComplete ?? (derivedCost !== null),
+    };
+  });
+  return {
+    sales: completedSales,
+    revenue: completedSales.reduce((total, sale) => total + sale.total, 0),
+    cost: costDetails.every((detail) => detail.complete) ? costDetails.reduce((total, detail) => total + detail.cost, 0) : null,
+    missing: costDetails.filter((detail) => !detail.complete).length,
+  };
+}
+
+function renderProfitLoss() {
+  if (byId("owner-finance").hidden) return;
+  const today = getCostSummary(todaySales());
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const week = getCostSummary(state.sales.filter((sale) => {
+    const saleDate = new Date(sale.createdAt);
+    return sale.status !== "voided" && saleDate >= monday;
+  }));
+  const setMoneyValue = (id, value) => {
+    const element = byId(id);
+    element.textContent = value === null ? "—" : money(value);
+    element.classList.toggle("loss", value !== null && value < 0);
+  };
+  setMoneyValue("today-cogs", today.missing ? null : today.cost);
+  setMoneyValue("today-profit", today.missing ? null : today.revenue - today.cost);
+  setMoneyValue("week-profit", week.missing ? null : week.revenue - week.cost);
+  const missing = Math.max(today.missing, week.missing);
+  const note = byId("finance-note");
+  note.textContent = missing
+    ? `Gross profit/loss is unavailable for periods with sales missing a saved product cost (${missing} affected sale${missing === 1 ? "" : "s"}). Set costs in Product stock for future sales. Overheads are not included.`
+    : "Gross profit/loss is sales revenue minus recorded product costs; overheads are not included.";
+  note.classList.toggle("warning", missing > 0);
 }
 
 function renderReport() {
@@ -223,12 +310,19 @@ function renderReport() {
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index);
     const key = dateKey(date);
-    const total = state.sales.filter((sale) => dateKey(new Date(sale.createdAt)) === key).reduce((sum, sale) => sum + sale.total, 0);
+    const total = state.sales.filter((sale) => sale.status !== "voided" && dateKey(new Date(sale.createdAt)) === key).reduce((sum, sale) => sum + sale.total, 0);
     return { date, key, total };
   });
   const maximum = Math.max(1, ...days.map((day) => day.total));
   byId("report-chart").innerHTML = days.map(({ date, key, total }) => `
     <div class="report-day"><div class="report-bar ${key === dateKey(now) ? "today" : ""}" style="height:${Math.max(4, total / maximum * 88)}%" title="${money(total)}"></div><span class="report-day-label ${key === dateKey(now) ? "today" : ""}">${new Intl.DateTimeFormat("en", { weekday: "short" }).format(date)}</span></div>`).join("");
+  renderProfitLoss();
+}
+
+function renderTeam() {
+  if (byId("team-section").hidden) return;
+  byId("team-list").innerHTML = state.team.map((member) => `
+    <div class="team-member"><span class="team-member-email">${safeText(member.email || "No email address")}</span><span class="team-member-role">${safeText(member.role)}</span>${member.role === "cashier" ? `<button class="remove-cashier-button" type="button" data-remove-cashier="${safeText(member.user_id)}">Remove</button>` : ""}</div>`).join("");
 }
 
 function updateConnectionStatus() {
@@ -244,6 +338,7 @@ function render() {
   renderSales();
   renderInventory();
   renderReport();
+  renderTeam();
   byId("today-date").textContent = new Intl.DateTimeFormat("en-ZM", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
   updateConnectionStatus();
 }
@@ -253,6 +348,7 @@ function resetCart() {
   state.checkoutKey = null;
   state.checkoutLocked = false;
   state.checkoutInFlight = false;
+  byId("mobile-payment-reference").value = "";
 }
 
 function addToCart(productId) {
@@ -267,6 +363,11 @@ function addToCart(productId) {
 
 function showApp() {
   setShopIdentity();
+  const canManageInventory = state.demo || state.role === "owner";
+  byId("add-product").hidden = !canManageInventory;
+  byId("inventory-add").hidden = !canManageInventory;
+  byId("owner-finance").hidden = !canManageInventory;
+  byId("team-section").hidden = state.demo || state.role !== "owner";
   openApp();
   render();
 }
@@ -294,6 +395,55 @@ function showAuth() {
   byId("forgot-password-wrap").hidden = state.signup;
 }
 
+function authRedirectUrl(flow) {
+  if (!Capacitor.isNativePlatform()) return window.location.origin;
+  const callback = "com.shopwise.app://auth/callback";
+  return flow ? `${callback}?flow=${encodeURIComponent(flow)}` : callback;
+}
+
+async function handleAuthDeepLink(url) {
+  let link;
+  try {
+    link = new URL(url);
+  } catch {
+    return;
+  }
+  if (link.protocol !== "com.shopwise.app:" || link.hostname !== "auth" || link.pathname !== "/callback") return;
+
+  const hashParams = new URLSearchParams(link.hash.slice(1));
+  const recovery = hashParams.get("type") === "recovery"
+    || link.searchParams.get("type") === "recovery"
+    || link.searchParams.get("flow") === "recovery";
+  try {
+    let session;
+    if (recovery) state.passwordRecoveryPending = true;
+    if (link.searchParams.has("code")) {
+      const { data, error } = await supabase.auth.exchangeCodeForSession(url);
+      if (error) throw error;
+      session = data.session;
+    } else {
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+      if (!accessToken || !refreshToken) throw new Error("The sign-in link is missing its session details");
+      const { data, error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+      if (error) throw error;
+      session = data.session;
+    }
+
+    if (recovery) {
+      state.session = session;
+      state.passwordRecoveryPending = true;
+      showGate("password-reset-view");
+    } else if (session) {
+      await handleSession(session);
+    }
+  } catch (error) {
+    state.passwordRecoveryPending = false;
+    showAuth();
+    showNotice(error.message || "Could not open this sign-in link", true);
+  }
+}
+
 async function getMemberships() {
   const { data, error } = await supabase
     .from("shop_members")
@@ -310,12 +460,34 @@ async function getMemberships() {
 async function loadShopData() {
   const [productsResult, salesResult] = await Promise.all([
     supabase.from("products").select("id,name,category,unit_price,stock_on_hand,reorder_level").eq("shop_id", state.shop.id).eq("active", true).order("name"),
-    supabase.from("sales").select("id,total,payment_method,created_at,sale_items(product_id,product_name,quantity,unit_price)").eq("shop_id", state.shop.id).order("created_at", { ascending: false }).limit(200),
+    supabase.from("sales").select("id,total,payment_method,created_at,status,voided_at,payment_provider,payment_reference,payment_confirmation_status,payment_confirmed_at,sale_items(product_id,product_name,quantity,unit_price)").eq("shop_id", state.shop.id).order("created_at", { ascending: false }).limit(200),
   ]);
   if (productsResult.error) throw productsResult.error;
   if (salesResult.error) throw salesResult.error;
   state.products = productsResult.data.map(normalizeProduct);
   state.sales = salesResult.data.map(normalizeSale);
+  state.team = [];
+  if (state.role === "owner") {
+    const [costsResult, saleCostsResult, teamResult] = await Promise.all([
+      supabase.rpc("get_owner_product_costs", { target_shop_id: state.shop.id }),
+      supabase.rpc("get_owner_sale_costs", { target_shop_id: state.shop.id }),
+      supabase.rpc("list_shop_members", { target_shop_id: state.shop.id }),
+    ]);
+    if (costsResult.error) throw costsResult.error;
+    if (saleCostsResult.error) throw saleCostsResult.error;
+    if (teamResult.error) throw teamResult.error;
+    const costs = new Map(costsResult.data.map((item) => [item.product_id, Number(item.unit_cost)]));
+    const saleCosts = new Map(saleCostsResult.data.map((item) => [item.sale_id, {
+      total: Number(item.cost_total),
+      complete: item.cost_complete,
+    }]));
+    state.products = state.products.map((product) => ({ ...product, cost: costs.get(product.id) ?? null }));
+    state.sales = state.sales.map((sale) => {
+      const costsForSale = saleCosts.get(sale.id);
+      return costsForSale ? { ...sale, costTotal: costsForSale.total, costComplete: costsForSale.complete } : sale;
+    });
+    state.team = teamResult.data;
+  }
 }
 
 async function chooseShop(shop) {
@@ -374,31 +546,34 @@ async function signOut() {
 
 async function submitProduct(event) {
   event.preventDefault();
+  if (!state.demo && state.role !== "owner") return showToast("Only a shop owner can add products");
   if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before saving a product");
   const form = event.currentTarget;
   const formData = new FormData(form);
   const name = String(formData.get("name")).trim();
+  const cost = Number(formData.get("cost"));
   const price = Number(formData.get("price"));
   const stock = Number(formData.get("stock"));
   const reorderAt = Number(formData.get("reorderAt"));
   const category = String(formData.get("category"));
-  if (!name || !Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(stock) || stock < 0 || !Number.isSafeInteger(reorderAt) || reorderAt < 0) {
-    return showToast("Check the product name, price, and stock values");
+  if (!name || !Number.isFinite(cost) || cost < 0 || !Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(stock) || stock < 0 || !Number.isSafeInteger(reorderAt) || reorderAt < 0) {
+    return showToast("Check the product name, unit cost, selling price, and stock values");
   }
   const submitButton = form.querySelector("[type=submit]");
   submitButton.disabled = true;
   try {
     if (state.demo) {
       if (state.products.some((product) => product.name.toLowerCase() === name.toLowerCase())) throw new Error("That product is already in your list");
-      state.products.unshift({ id: `P-${crypto.randomUUID()}`, name, category, price, stock, reorderAt });
+      state.products.unshift({ id: `P-${crypto.randomUUID()}`, name, category, cost, price, stock, reorderAt });
       persistDemo();
     } else {
-      const { error } = await supabase.from("products").insert({ shop_id: state.shop.id, name, category, unit_price: price, stock_on_hand: stock, reorder_level: reorderAt });
+      const { error } = await supabase.from("products").insert({ shop_id: state.shop.id, name, category, unit_cost: cost, unit_price: price, stock_on_hand: stock, reorder_level: reorderAt });
       if (error) throw error;
       await loadShopData();
     }
     form.reset();
     byId("product-reorder-input").value = "5";
+    updateCostPreview();
     productModal.classList.remove("open");
     state.category = "All";
     render();
@@ -410,30 +585,91 @@ async function submitProduct(event) {
   }
 }
 
+function updateCostPreview() {
+  const cost = Number(byId("product-cost-input").value);
+  const price = Number(byId("product-price-input").value);
+  const preview = byId("cost-preview");
+  const hasValues = byId("product-cost-input").value !== "" && byId("product-price-input").value !== "";
+  if (!hasValues || !Number.isFinite(cost) || !Number.isFinite(price)) {
+    preview.textContent = "Enter the unit cost and selling price to see gross profit or loss per item.";
+    preview.classList.remove("loss");
+    return;
+  }
+  const difference = price - cost;
+  preview.textContent = difference < 0
+    ? `Gross loss per item: ${money(Math.abs(difference))}`
+    : `Gross profit per item: ${money(difference)}`;
+  preview.classList.toggle("loss", difference < 0);
+}
+
+function createCheckoutKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  if (typeof crypto === "undefined" || typeof crypto.getRandomValues !== "function") {
+    throw new Error("Secure random number generation is unavailable in this browser");
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 async function completeSale() {
   const lines = currentCart();
   if (!lines.length || state.checkoutInFlight) return;
   if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before recording this sale");
   if (lines.some((line) => line.quantity > line.product.stock)) return showToast("Update the basket: stock changed");
-  if (!state.checkoutKey) state.checkoutKey = crypto.randomUUID();
+  const manualMobilePayment = state.paymentMethod === "Mobile money";
+  const paymentProvider = manualMobilePayment ? byId("mobile-payment-provider").value : null;
+  const paymentReference = manualMobilePayment ? byId("mobile-payment-reference").value.trim() : null;
+  if (manualMobilePayment && (paymentReference.length < 3 || paymentReference.length > 120)) {
+    byId("mobile-payment-reference").focus();
+    return showToast("Enter the transaction reference from the successful payment receipt");
+  }
+  if (manualMobilePayment && state.demo && state.sales.some((sale) => sale.method === "Mobile money" && sale.paymentProvider === paymentProvider && sale.paymentReference?.trim().toLowerCase() === paymentReference.toLowerCase())) {
+    return showToast("That payment reference is already recorded for this provider");
+  }
+  if (manualMobilePayment && !window.confirm(`Before recording ${money(cartTotal())} as paid: have you confirmed the successful payment, exact amount, and this shop's merchant account in ${paymentProvider}?`)) return;
   state.checkoutLocked = true;
   state.checkoutInFlight = true;
   renderCart();
   renderProducts();
   try {
+    if (!state.checkoutKey) state.checkoutKey = createCheckoutKey();
     if (state.demo) {
       const now = new Date().toISOString();
       const sale = {
         id: `S-${Math.max(208, ...state.sales.map((item) => Number(String(item.id).split("-").at(-1)) || 0)) + 1}`,
         method: state.paymentMethod,
         createdAt: now,
-        items: lines.map(({ product, quantity }) => ({ productId: product.id, name: product.name, quantity, unitPrice: product.price })),
+        paymentProvider,
+        paymentReference,
+        paymentConfirmationStatus: manualMobilePayment ? "manually_confirmed" : "not_required",
+        paymentConfirmedAt: manualMobilePayment ? now : null,
+        items: lines.map(({ product, quantity }) => ({ productId: product.id, name: product.name, quantity, unitPrice: product.price, unitCost: product.cost })),
         total: cartTotal(),
+        costComplete: lines.every(({ product }) => product.cost !== null),
+        costTotal: lines.every(({ product }) => product.cost !== null)
+          ? lines.reduce((total, { product, quantity }) => total + product.cost * quantity, 0)
+          : null,
       };
       lines.forEach(({ product, quantity }) => { product.stock -= quantity; });
       state.sales.unshift(sale);
       persistDemo();
     } else {
+      if (manualMobilePayment) {
+        const { error: confirmationError } = await supabase.rpc("authorize_manual_mobile_payment", {
+          target_shop_id: state.shop.id,
+          target_request_key: state.checkoutKey,
+          selected_provider: paymentProvider,
+          entered_reference: paymentReference,
+        });
+        if (confirmationError) throw confirmationError;
+      }
       const { error } = await supabase.rpc("record_sale", {
         target_shop_id: state.shop.id,
         sale_payment_method: state.paymentMethod,
@@ -452,6 +688,47 @@ async function completeSale() {
     renderCart();
     renderProducts();
     showToast(`${error.message || "Checkout result is uncertain"}. Retry to safely confirm.`);
+  }
+}
+
+async function confirmExistingMobilePayment(saleId) {
+  const sale = state.sales.find((item) => item.id === saleId);
+  if (!sale || sale.method !== "Mobile money" || sale.paymentConfirmationStatus !== "unverified") return;
+  const providerInput = window.prompt("Which provider does the successful receipt show? Enter MTN or Airtel.", "MTN");
+  if (providerInput === null) return;
+  const provider = /^mtn(?: momo)?$/i.test(providerInput.trim())
+    ? "MTN MoMo"
+    : /^airtel(?: money)?$/i.test(providerInput.trim()) ? "Airtel Money" : null;
+  if (!provider) return showToast("Enter MTN or Airtel");
+  const paymentReference = window.prompt("Enter the transaction reference from the successful payment receipt.");
+  if (paymentReference === null) return;
+  if (paymentReference.trim().length < 3 || paymentReference.trim().length > 120) return showToast("Enter a reference between 3 and 120 characters");
+  if (state.demo && state.sales.some((item) => item.id !== saleId && item.method === "Mobile money" && item.paymentProvider === provider && item.paymentReference?.trim().toLowerCase() === paymentReference.trim().toLowerCase())) {
+    return showToast("That payment reference is already recorded for this provider");
+  }
+  const reference = String(sale.id).startsWith("S-") ? sale.id : `#${String(sale.id).slice(0, 8)}`;
+  if (!window.confirm(`Have you checked that ${provider} shows a successful payment of ${money(sale.total)} to this shop? Confirm payment for sale ${reference}.`)) return;
+  try {
+    if (state.demo) {
+      sale.paymentProvider = provider;
+      sale.paymentReference = paymentReference.trim();
+      sale.paymentConfirmationStatus = "manually_confirmed";
+      sale.paymentConfirmedAt = new Date().toISOString();
+      persistDemo();
+    } else {
+      const { error } = await supabase.rpc("confirm_existing_mobile_payment", {
+        target_shop_id: state.shop.id,
+        target_sale_id: saleId,
+        selected_provider: provider,
+        entered_reference: paymentReference.trim(),
+      });
+      if (error) throw error;
+      await loadShopData();
+    }
+    render();
+    showToast("Payment confirmation recorded");
+  } catch (error) {
+    showToast(error.message || "Could not record the payment confirmation");
   }
 }
 
@@ -475,6 +752,102 @@ async function restockProduct(productId) {
   }
 }
 
+async function updateProductCost(productId) {
+  const product = state.products.find((item) => item.id === productId);
+  if (!product || (!state.demo && state.role !== "owner")) return;
+  const enteredCost = window.prompt(`Enter unit cost for ${product.name} (K):`, product.cost === null ? "" : product.cost.toFixed(2));
+  if (enteredCost === null) return;
+  const cost = Number(enteredCost.trim());
+  if (enteredCost.trim() === "" || !Number.isFinite(cost) || cost < 0) return showToast("Enter a valid unit cost of zero or more");
+  if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before updating product cost");
+  try {
+    if (state.demo) {
+      product.cost = cost;
+      persistDemo();
+    } else {
+      const { error } = await supabase.from("products").update({ unit_cost: cost }).eq("shop_id", state.shop.id).eq("id", productId);
+      if (error) throw error;
+      await loadShopData();
+    }
+    render();
+    showToast(`Unit cost updated for ${product.name}`);
+  } catch (error) {
+    showToast(error.message || "Could not update product cost");
+  }
+}
+
+async function addCashier(event) {
+  event.preventDefault();
+  if (state.demo || state.role !== "owner") return showToast("Only a shop owner can add a cashier");
+  if (!navigator.onLine) return showToast("Connect to the internet before managing accounts");
+  const form = event.currentTarget;
+  const email = String(new FormData(form).get("email")).trim();
+  const submitButton = form.querySelector("[type=submit]");
+  submitButton.disabled = true;
+  try {
+    const { error } = await supabase.rpc("add_shop_cashier", {
+      target_shop_id: state.shop.id,
+      cashier_email: email,
+    });
+    if (error) throw error;
+    form.reset();
+    await loadShopData();
+    render();
+    showToast("Cashier account added");
+  } catch (error) {
+    showToast(error.message || "Could not add cashier account");
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+async function removeCashier(userId) {
+  if (state.demo || state.role !== "owner") return showToast("Only a shop owner can remove a cashier");
+  if (!navigator.onLine) return showToast("Connect to the internet before managing accounts");
+  const member = state.team.find((item) => item.user_id === userId);
+  if (!member || !window.confirm(`Remove ${member.email} from ${activeShopName()}?`)) return;
+  try {
+    const { error } = await supabase.rpc("remove_shop_cashier", {
+      target_shop_id: state.shop.id,
+      target_user_id: userId,
+    });
+    if (error) throw error;
+    await loadShopData();
+    render();
+    showToast("Cashier access removed");
+  } catch (error) {
+    showToast(error.message || "Could not remove cashier access");
+  }
+}
+
+async function voidSale(saleId) {
+  const sale = state.sales.find((item) => item.id === saleId);
+  if (!sale || sale.status === "voided") return;
+  if (!state.demo && state.role !== "owner") return showToast("Only a shop owner can void a sale");
+  if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before voiding this sale");
+  const reference = String(sale.id).startsWith("S-") ? sale.id : `#${String(sale.id).slice(0, 8)}`;
+  if (!window.confirm(`Void sale ${reference} for ${money(sale.total)}? The items will be returned to stock.`)) return;
+  try {
+    if (state.demo) {
+      sale.items.forEach((item) => {
+        const product = state.products.find((entry) => entry.id === item.productId);
+        if (product) product.stock += item.quantity;
+      });
+      sale.status = "voided";
+      sale.voidedAt = new Date().toISOString();
+      persistDemo();
+    } else {
+      const { error } = await supabase.rpc("void_sale", { target_shop_id: state.shop.id, target_sale_id: saleId });
+      if (error) throw error;
+      await loadShopData();
+    }
+    render();
+    showToast("Sale voided and stock restored");
+  } catch (error) {
+    showToast(error.message || "Could not void this sale");
+  }
+}
+
 function bindAppEvents() {
   byId("auth-switch").addEventListener("click", () => {
     state.signup = !state.signup;
@@ -488,7 +861,7 @@ function bindAppEvents() {
       return;
     }
     showNotice("");
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl("recovery") });
     if (error) showNotice(error.message, true);
     else showNotice("If an account exists for that address, a password reset link has been sent.");
   });
@@ -500,6 +873,7 @@ function bindAppEvents() {
     const { data, error } = await supabase.auth.updateUser({ password });
     submit.disabled = false;
     if (error) return showNotice(error.message, true);
+    state.passwordRecoveryPending = false;
     showNotice("Password updated.");
     if (data.user) await handleSession(state.session);
   });
@@ -513,7 +887,7 @@ function bindAppEvents() {
     const password = String(formData.get("password"));
     try {
       const result = state.signup
-        ? await supabase.auth.signUp({ email, password })
+        ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authRedirectUrl() } })
         : await supabase.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       if (state.signup && !result.data.session) {
@@ -561,6 +935,9 @@ function bindAppEvents() {
   byId("cancel-product-modal").addEventListener("click", () => productModal.classList.remove("open"));
   productModal.addEventListener("click", (event) => { if (event.target === productModal) productModal.classList.remove("open"); });
   byId("product-form").addEventListener("submit", (event) => void submitProduct(event));
+  byId("product-cost-input").addEventListener("input", updateCostPreview);
+  byId("product-price-input").addEventListener("input", updateCostPreview);
+  byId("team-form").addEventListener("submit", (event) => void addCashier(event));
   byId("products-grid").addEventListener("click", (event) => {
     const button = event.target.closest("[data-product-id]");
     if (button) addToCart(button.dataset.productId);
@@ -597,9 +974,21 @@ function bindAppEvents() {
     renderCart();
   }));
   byId("complete-sale").addEventListener("click", () => void completeSale());
+  byId("sales-table").addEventListener("click", (event) => {
+    const confirmButton = event.target.closest("[data-confirm-mobile-payment]");
+    if (confirmButton) void confirmExistingMobilePayment(confirmButton.dataset.confirmMobilePayment);
+    const button = event.target.closest("[data-void-sale]");
+    if (button) void voidSale(button.dataset.voidSale);
+  });
   byId("inventory-table").addEventListener("click", (event) => {
     const button = event.target.closest("[data-restock]");
     if (button) void restockProduct(button.dataset.restock);
+    const costButton = event.target.closest("[data-edit-cost]");
+    if (costButton) void updateProductCost(costButton.dataset.editCost);
+  });
+  byId("team-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-remove-cashier]");
+    if (button) void removeCashier(button.dataset.removeCashier);
   });
   byId("focus-search").addEventListener("click", () => {
     byId("sell-section").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -637,20 +1026,31 @@ function bindAppEvents() {
 
 async function startLiveApp() {
   bindAppEvents();
+  if (Capacitor.isNativePlatform()) {
+    App.addListener("appUrlOpen", ({ url }) => void handleAuthDeepLink(url));
+  }
   supabase.auth.onAuthStateChange((event, session) => {
     queueMicrotask(() => {
       if (event === "PASSWORD_RECOVERY" && session) {
         state.session = session;
+        state.passwordRecoveryPending = true;
         showGate("password-reset-view");
         return;
       }
+      if (state.passwordRecoveryPending) return;
       void handleSession(session);
     });
   });
+  if (Capacitor.isNativePlatform()) {
+    const launch = await App.getLaunchUrl();
+    if (launch?.url) await handleAuthDeepLink(launch.url);
+  }
   const { data, error } = await supabase.auth.getSession();
   if (error) {
     showAuth();
     showNotice(error.message, true);
+  } else if (state.passwordRecoveryPending) {
+    showGate("password-reset-view");
   } else if (data.session) {
     await handleSession(data.session);
   } else {

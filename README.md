@@ -9,6 +9,7 @@ Requirements: Node.js 20.19+ or 22.12+.
 ```sh
 npm install
 cp .env.example .env.local
+# For a local-only demo, set VITE_DEMO_MODE=true in .env.local
 npm run dev
 ```
 
@@ -17,14 +18,26 @@ Demo data is stored in this browser only. It is not shared, backed up, or suitab
 ## Configure Supabase
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run `supabase/migrations/20261207000000_initial_schema.sql`.
+2. In the Supabase SQL editor, run the migrations in `supabase/migrations/` in timestamp order. If the initial schema is already installed, run only the newer migrations.
 3. Copy `.env.example` to `.env.local`.
 4. Set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` using the project URL and publishable anon key from Supabase project settings.
 5. Never put a service-role key in a `VITE_` variable or browser code.
-6. Configure the Supabase Auth site URL and redirect URLs for localhost and the production domain. For a public service, configure email confirmation and SMTP before launch.
+6. Configure the Supabase Auth site URL and redirect URLs for localhost and the production domain. For a public service, configure email confirmation, SMTP, authentication rate limits, and owner MFA before launch.
 7. Run `npm run dev`, create an owner account, create a shop, then add products.
 
 The migration enables row-level security for shop, product, sale, and sale-item records. `record_sale` validates shop membership, locks stock rows, checks quantities, calculates totals from database prices, and writes the sale and stock changes in one transaction.
+
+Shop owners can void sales from the Recent sales list. Voiding keeps the sale record for the audit trail, restores its item quantities to stock, and excludes it from sales totals and reports. The action is atomic in Supabase and can safely be retried; the local demo stores the same status in browser storage.
+
+Cashiers can record sales but cannot add products, change prices, or adjust inventory. Product creation and inventory changes are restricted by both the interface and database policies. For Mobile money, the cashier selects MTN MoMo or Airtel Money, checks the provider app, enters the receipt reference, and confirms the amount and shop account. Shopwise records who confirmed and when, and rejects a reused receipt reference within that shop. This is a manual attestation, not an API verification; a dishonest cashier could still falsely confirm a payment. Shopwise does not issue refunds.
+
+The database caps successful sales at 60 per cashier per minute to reduce bulk-sale abuse. This does not replace gateway-level request throttling for invalid or failed requests. No customer phone number or PIN is collected for manual Mobile money confirmation.
+
+## Product costs, profit/loss, and cashier accounts
+
+Run the `20261212000000_cost_and_roles.sql` migration after the existing migrations. Owners enter the unit cost before the selling price; the form previews gross profit or loss per item. Cost is saved with each new sale item so later cost changes do not rewrite past sales. Owners can see cost of goods sold and gross profit/loss for today and this week; these figures exclude overheads. Existing products have no known cost until an owner sets it in Product stock, and historical sales without a recorded cost are marked unavailable rather than treated as zero-cost sales. Cashiers cannot read product costs or profit/loss through the database or app.
+
+To add a cashier, have them create a Shopwise account with their email first. An owner can then add that registered email under Team accounts. Cashiers can record sales; owners can manage products and costs, restock, void sales, view financials, and add or remove cashiers. These account-management actions are owner-checked in the database.
 
 ## Build and deploy
 
@@ -33,7 +46,23 @@ npm run build
 npm run preview
 ```
 
-Deploy the generated `dist/` directory to a static host. Set the three `VITE_` variables in that host's build environment. The URL and anon key are public client configuration; database RLS is the security boundary. Do not deploy until the production Supabase Auth URLs, email delivery, database backup/retention, and privacy/support contact are configured.
+## Android app
+
+The Android app packages the existing responsive Shopwise interface using Capacitor.
+
+Requirements: Node.js 24+, Java 21, Android Studio, and Android SDK Platform 36. To launch the checked-in native project for the first time:
+
+```sh
+npm install
+npm run android:sync
+npm run android:open
+```
+
+In Android Studio, select an emulator or connected Android device and run the `app` configuration. For subsequent web changes, run `npm run android:sync` before launching Android Studio or rebuilding the APK. If regenerating the native project from a web-only checkout, run `npx cap add android` once before syncing. The application ID is `com.shopwise.app`.
+
+For production builds, configure `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` before syncing/building, just as for web deployment. Add `com.shopwise.app://auth/callback` to the Supabase Auth redirect allow list for Android signup confirmation and password recovery links. The app handles these links through Android deep linking. Demo mode stores data only on that device and is not suitable for real shop records.
+
+Deploy the generated `dist/` directory to a static host. Set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` in the **build environment**, then rebuild and redeploy. Vite embeds these values when it builds the frontend. For Cloudflare Workers, adding them only as Worker runtime variables/secrets does not change an already-built frontend; make them available to the build step (or set them in `.env.local` before building locally and deploy the resulting `dist/`). If the deployed app shows “Connect your shop database,” its current bundle was built without one or both values. The URL and publishable anon key are public client configuration; never use a service-role key in the browser. The `public/_headers` file provides security headers on hosts that support the Netlify/Cloudflare Pages `_headers` format. For other hosts, configure equivalent response headers in the host dashboard, and add your Supabase URL to the Content-Security-Policy `connect-src` directive if it uses a custom domain. Database RLS is the data access boundary. Do not launch until production Auth URLs, email delivery, authentication rate limits, owner MFA, database backups, and privacy/support details are configured.
 
 ## Current limitations
 
