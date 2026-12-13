@@ -610,7 +610,12 @@ function showAuth() {
 }
 
 function authRedirectUrl(flow) {
-  if (!Capacitor.isNativePlatform()) return window.location.origin;
+  if (!Capacitor.isNativePlatform()) {
+    const configuredUrl = import.meta.env.VITE_AUTH_REDIRECT_URL?.trim();
+    const redirect = new URL(configuredUrl || window.location.origin);
+    if (flow) redirect.searchParams.set("flow", flow);
+    return redirect.toString();
+  }
   const callback = "com.shopwise.app://auth/callback";
   return flow ? `${callback}?flow=${encodeURIComponent(flow)}` : callback;
 }
@@ -1163,28 +1168,72 @@ function bindAppEvents() {
     showAuth();
   });
   byId("forgot-password").addEventListener("click", async () => {
-    const email = byId("auth-email").value.trim();
-    if (!email) {
-      showNotice("Enter your email address first.", true);
-      byId("auth-email").focus();
+    const emailInput = byId("auth-email");
+    const email = emailInput.value.trim();
+    if (!email || !emailInput.checkValidity()) {
+      showNotice("Enter a valid email address first.", true);
+      emailInput.focus();
       return;
     }
     showNotice("");
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl("recovery") });
-    if (error) showNotice(error.message, true);
-    else showNotice("If an account exists for that address, a password reset link has been sent.");
+    const button = byId("forgot-password");
+    button.disabled = true;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl("recovery") });
+      if (error) throw error;
+      showNotice("If an account exists for that address, a password reset link has been sent. Check your inbox and spam folder.");
+    } catch (error) {
+      showNotice(error.message || "Could not send a password reset link. Try again.", true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  byId("cancel-password-reset").addEventListener("click", async () => {
+    state.passwordRecoveryPending = false;
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Returning to sign-in remains safe if the recovery session already expired.
+    } finally {
+      showAuth();
+      showNotice("Password reset cancelled. You can sign in or request another link.");
+    }
   });
   byId("password-reset-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submit = event.currentTarget.querySelector("[type=submit]");
+    const form = event.currentTarget;
+    const submit = form.querySelector("[type=submit]");
     submit.disabled = true;
-    const password = String(new FormData(event.currentTarget).get("password"));
-    const { data, error } = await supabase.auth.updateUser({ password });
-    submit.disabled = false;
-    if (error) return showNotice(error.message, true);
-    state.passwordRecoveryPending = false;
-    showNotice("Password updated.");
-    if (data.user) await handleSession(state.session);
+    const formData = new FormData(form);
+    const password = String(formData.get("password"));
+    const confirmation = String(formData.get("confirmPassword"));
+    if (password.length < 8) {
+      submit.disabled = false;
+      return showNotice("Use at least 8 characters for your new password.", true);
+    }
+    if (password !== confirmation) {
+      submit.disabled = false;
+      byId("confirm-password-error").hidden = false;
+      byId("new-password-confirm").focus();
+      return;
+    }
+    byId("confirm-password-error").hidden = true;
+    showNotice("");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      state.passwordRecoveryPending = false;
+      await supabase.auth.signOut();
+      showAuth();
+      showNotice("Your password has been reset. Sign in with your new password.");
+    } catch (error) {
+      showNotice(error.message || "Could not update your password. Request a fresh reset link and try again.", true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  byId("new-password-confirm").addEventListener("input", () => {
+    byId("confirm-password-error").hidden = true;
   });
   byId("auth-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1360,6 +1409,9 @@ function bindAppEvents() {
 
 async function startLiveApp() {
   bindAppEvents();
+  if (!Capacitor.isNativePlatform() && new URLSearchParams(window.location.search).get("flow") === "recovery") {
+    state.passwordRecoveryPending = true;
+  }
   if (Capacitor.isNativePlatform()) {
     App.addListener("appUrlOpen", async ({ url }) => {
       await handleAuthDeepLink(url);
@@ -1373,7 +1425,10 @@ async function startLiveApp() {
         showGate("password-reset-view");
         return;
       }
-      if (state.passwordRecoveryPending) return;
+      if (state.passwordRecoveryPending) {
+        if (session) state.session = session;
+        return;
+      }
       void handleSession(session);
     });
   });
@@ -1385,8 +1440,13 @@ async function startLiveApp() {
   if (error) {
     showAuth();
     showNotice(error.message, true);
-  } else if (state.passwordRecoveryPending) {
+  } else if (state.passwordRecoveryPending && data.session) {
+    state.session = data.session;
     showGate("password-reset-view");
+  } else if (state.passwordRecoveryPending) {
+    state.passwordRecoveryPending = false;
+    showAuth();
+    showNotice("This password reset link is invalid or expired. Request a new one and open the latest email.", true);
   } else if (data.session) {
     await handleSession(data.session);
   } else {

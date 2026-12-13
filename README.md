@@ -22,12 +22,14 @@ Demo data is stored in this browser only. It is not shared, backed up, or suitab
 3. Copy `.env.example` to `.env.local`.
 4. Set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` using the project URL and publishable anon key from Supabase project settings.
 5. Never put a service-role key in a `VITE_` variable or browser code.
-6. Configure the Supabase Auth site URL and redirect URLs for localhost and the production domain. For a public service, configure email confirmation, SMTP, authentication rate limits, and owner MFA before launch.
+6. In Supabase Auth → URL Configuration, set the Site URL to `https://shopwise.sasumanasseh54.workers.dev` and add `https://shopwise.sasumanasseh54.workers.dev/**` to Redirect URLs. Also allow `com.shopwise.app://auth/callback` for Android and your localhost origin for development. If a redirect is not allow-listed, Supabase can fall back to the Site URL; a Site URL left on an old Vercel host can send email links to a 404 page. If customizing the reset email template, use Supabase's confirmation URL / redirect destination instead of hard-coding the old host. For a public service, configure email confirmation, SMTP, authentication rate limits, and owner MFA before launch.
 7. Run `npm run dev`, create an owner account, create a shop, then add products.
 
 The migration enables row-level security for shop, product, sale, and sale-item records. `record_sale` validates shop membership, locks stock rows, checks quantities, calculates totals from database prices, and writes the sale and stock changes in one transaction.
 
 Shop owners can void sales from the Recent sales list. Voiding keeps the sale record for the audit trail, restores its item quantities to stock, and excludes it from sales totals and reports. The action is atomic in Supabase and can safely be retried; the local demo stores the same status in browser storage.
+
+The sign-in screen's **Forgot password?** action sends a recovery email. The link returns web users to the active Shopwise host and opens the password form; Android uses the `com.shopwise.app://auth/callback` deep link. The user enters and confirms a new password, then signs in again. `VITE_AUTH_REDIRECT_URL` can override the web redirect during a build; otherwise Shopwise uses the host currently serving it. Ensure the matching URL is allow-listed in Supabase Auth as described above.
 
 Cashiers can record sales but cannot add products, change prices, or adjust inventory. Product creation and inventory changes are restricted by both the interface and database policies. For Mobile money, the cashier selects MTN MoMo or Airtel Money, checks the provider app, enters the receipt reference, and confirms the amount and shop account. Shopwise records who confirmed and when, and rejects a reused receipt reference within that shop. This is a manual attestation, not an API verification; a dishonest cashier could still falsely confirm a payment. Shopwise does not issue refunds.
 
@@ -72,7 +74,7 @@ Debug APK builds are copied as `Shopwise.apk` to `android/app/build/outputs/shop
 }
 ```
 
-For each update, increment both Android version fields and build a debug APK with the same development signing key: `cd android && ./gradlew assembleDebug -PSHOPWISE_VERSION_CODE=2 -PSHOPWISE_VERSION_NAME=1.0.1`. Upload `android/app/build/outputs/shopwise/debug/Shopwise.apk` as an asset in a new release in `Manasseh-sudo/shopwise-downloads`, then update `latest.json` there with the same version and release notes. Keep the same signing key for APK updates. This is an in-app notice; it cannot alert a user while Shopwise is closed.
+For each update, increment both Android version fields and build a debug APK with the same development signing key: `cd android && ./gradlew assembleDebug -PSHOPWISE_VERSION_CODE=3 -PSHOPWISE_VERSION_NAME=1.0.2`. Upload `android/app/build/outputs/shopwise/debug/Shopwise.apk` as an asset in a new release in `Manasseh-sudo/shopwise-downloads`, then update `latest.json` there with the same version and release notes. Keep the same signing key for APK updates. This is an in-app notice; it cannot alert a user while Shopwise is closed.
 
 For production builds, configure `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` before syncing/building, just as for web deployment. Add `com.shopwise.app://auth/callback` to the Supabase Auth redirect allow list for Android signup confirmation and password recovery links. The app handles these links through Android deep linking. Demo mode stores data only on that device and is not suitable for real shop records.
 
