@@ -13,6 +13,9 @@ const state = {
   memberships: [],
   products: [],
   sales: [],
+  expenses: [],
+  financialSummaries: null,
+  expensesAvailable: true,
   team: [],
   cart: new Map(),
   category: "All",
@@ -34,6 +37,7 @@ const mobileNav = byId("mobile-nav");
 const productModal = byId("product-modal");
 const storageProductsKey = "shopwise-demo-products-v1";
 const storageSalesKey = "shopwise-demo-sales-v1";
+const storageExpensesKey = "shopwise-demo-expenses-v1";
 const currency = new Intl.NumberFormat("en-ZM", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = (value) => `K${currency.format(Number(value) || 0)}`;
 const safeText = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -105,6 +109,7 @@ function persistDemo() {
   try {
     localStorage.setItem(storageProductsKey, JSON.stringify(state.products));
     localStorage.setItem(storageSalesKey, JSON.stringify(state.sales));
+    localStorage.setItem(storageExpensesKey, JSON.stringify(state.expenses));
   } catch {
     showToast("Could not save this demo in browser storage");
   }
@@ -171,8 +176,11 @@ async function checkForAppUpdate() {
 
 function setShopIdentity() {
   const email = state.session?.user?.email || "Shop owner";
-  const name = email.includes("@") ? email.slice(0, email.indexOf("@")) : email;
-  const displayName = name.split(/[._-]/).filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join(" ") || "Shop owner";
+  const emailName = email.includes("@") ? email.slice(0, email.indexOf("@")) : email;
+  const fallbackName = emailName.split(/[._-]/).filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join(" ") || "Shop owner";
+  const savedName = state.session?.user?.user_metadata?.full_name?.trim();
+  const demoName = state.demo ? localStorage.getItem("shopwise-demo-profile-name")?.trim() : "";
+  const displayName = savedName || demoName || fallbackName;
   byId("profile-name").textContent = displayName;
   byId("profile-avatar").textContent = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   byId("profile-shop-name").textContent = activeShopName();
@@ -182,6 +190,48 @@ function setShopIdentity() {
   byId("demo-badge").hidden = !state.demo;
   byId("report-demo-badge").hidden = !state.demo;
   byId("signout").hidden = state.demo;
+}
+
+function openProfileEditor() {
+  byId("profile-name-input").value = byId("profile-name").textContent;
+  byId("profile-notice").textContent = "";
+  byId("profile-notice").hidden = true;
+  byId("profile-modal").classList.add("open");
+  byId("profile-name-input").focus();
+}
+
+async function saveProfileName(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const input = byId("profile-name-input");
+  const name = input.value.trim().replace(/\s+/g, " ");
+  const notice = byId("profile-notice");
+  const submit = form.querySelector("[type=submit]");
+  if (name.length < 2 || name.length > 60) {
+    notice.textContent = "Enter a name between 2 and 60 characters.";
+    notice.hidden = false;
+    return;
+  }
+  submit.disabled = true;
+  notice.hidden = true;
+  try {
+    if (state.demo) {
+      localStorage.setItem("shopwise-demo-profile-name", name);
+    } else {
+      if (!navigator.onLine) throw new Error("Connect to the internet before changing your name.");
+      const { data, error } = await supabase.auth.updateUser({ data: { full_name: name } });
+      if (error) throw error;
+      if (data.user && state.session) state.session = { ...state.session, user: data.user };
+    }
+    setShopIdentity();
+    byId("profile-modal").classList.remove("open");
+    showToast("Your name has been updated");
+  } catch (error) {
+    notice.textContent = error.message || "Could not update your name.";
+    notice.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
 }
 
 function normalizeProduct(product) {
@@ -356,30 +406,90 @@ function getCostSummary(sales) {
   };
 }
 
+function expenseDateKey(expense) {
+  return String(expense.expense_date || expense.expenseDate || "").slice(0, 10);
+}
+
+function expensesForRange(start, end) {
+  return state.expenses.filter((expense) => {
+    const day = expenseDateKey(expense);
+    return day >= start && day <= end;
+  });
+}
+
+function isExpenseMigrationMissing(error) {
+  const message = String(error?.message || "").toLowerCase();
+  return ["pgrst202", "pgrst205", "42p01", "42883"].includes(error?.code)
+    || (message.includes("shop_expenses") || message.includes("get_owner_financial_summary"))
+      && (message.includes("does not exist") || message.includes("schema cache") || message.includes("could not find"));
+}
+
+function renderExpenses() {
+  const migrationMissing = !state.demo && !state.expensesAvailable;
+  byId("expense-form").hidden = migrationMissing;
+  byId("expenses-migration-note").hidden = !migrationMissing;
+  if (migrationMissing) {
+    byId("expense-list").innerHTML = "";
+    byId("expenses-empty").hidden = true;
+    return;
+  }
+  const entries = [...state.expenses].sort((left, right) => {
+    const dateOrder = expenseDateKey(right).localeCompare(expenseDateKey(left));
+    return dateOrder || new Date(right.created_at || right.createdAt) - new Date(left.created_at || left.createdAt);
+  }).slice(0, 50);
+  byId("expense-list").innerHTML = entries.map((expense) => {
+    const description = expense.description?.trim();
+    const label = description ? `${expense.category} · ${description}` : expense.category;
+    return `<tr><td>${safeText(expenseDateKey(expense))}</td><td class="table-product">${safeText(label)}</td><td>${money(expense.amount)}</td><td><button class="void-sale-button" type="button" data-delete-expense="${safeText(expense.id)}" aria-label="Delete ${safeText(expense.category)} expense">Delete</button></td></tr>`;
+  }).join("");
+  byId("expenses-empty").hidden = entries.length > 0;
+}
+
 function renderProfitLoss() {
   if (byId("owner-finance").hidden) return;
-  const today = getCostSummary(todaySales());
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const week = getCostSummary(state.sales.filter((sale) => {
-    const saleDate = new Date(sale.createdAt);
-    return sale.status !== "voided" && saleDate >= monday;
-  }));
+  const todayKey = dateKey(now);
+  const weekStartKey = dateKey(monday);
+  const today = state.demo
+    ? { ...getCostSummary(todaySales()), expenseTotal: expensesForRange(todayKey, todayKey).reduce((sum, expense) => sum + Number(expense.amount), 0) }
+    : state.financialSummaries?.today || { ...getCostSummary(todaySales()), expenseTotal: null };
+  const week = state.demo
+    ? { ...getCostSummary(state.sales.filter((sale) => sale.status !== "voided" && new Date(sale.createdAt) >= monday)), expenseTotal: expensesForRange(weekStartKey, todayKey).reduce((sum, expense) => sum + Number(expense.amount), 0) }
+    : state.financialSummaries?.week || { ...getCostSummary(state.sales.filter((sale) => sale.status !== "voided" && new Date(sale.createdAt) >= monday)), expenseTotal: null };
+  if (!today || !week) return;
   const setMoneyValue = (id, value) => {
     const element = byId(id);
     element.textContent = value === null ? "—" : money(value);
     element.classList.toggle("loss", value !== null && value < 0);
   };
-  setMoneyValue("today-cogs", today.missing ? null : today.cost);
-  setMoneyValue("today-profit", today.missing ? null : today.revenue - today.cost);
-  setMoneyValue("week-profit", week.missing ? null : week.revenue - week.cost);
-  const missing = Math.max(today.missing, week.missing);
+  const todayMissing = today.missing ?? !today.cost_complete;
+  const weekMissing = week.missing ?? !week.cost_complete;
+  const todayCost = today.cost ?? Number(today.cost_total);
+  const weekCost = week.cost ?? Number(week.cost_total);
+  const todayRevenue = today.revenue ?? Number(today.sales_revenue);
+  const weekRevenue = week.revenue ?? Number(week.sales_revenue);
+  const todayExpenseTotal = today.expenseTotal !== undefined ? today.expenseTotal : Number(today.expense_total);
+  const weekExpenseTotal = week.expenseTotal !== undefined ? week.expenseTotal : Number(week.expense_total);
+  setMoneyValue("today-cogs", todayMissing ? null : todayCost);
+  const todayGross = todayMissing ? null : todayRevenue - todayCost;
+  const weekGross = weekMissing ? null : weekRevenue - weekCost;
+  setMoneyValue("today-expenses", todayExpenseTotal);
+  setMoneyValue("week-expenses", weekExpenseTotal);
+  setMoneyValue("today-profit", todayGross);
+  setMoneyValue("today-net", todayGross === null ? null : todayGross - todayExpenseTotal);
+  setMoneyValue("week-profit", weekGross);
+  setMoneyValue("week-net", weekGross === null ? null : weekGross - weekExpenseTotal);
+  const missing = Number(todayMissing) + Number(weekMissing);
   const note = byId("finance-note");
-  note.textContent = missing
-    ? `Gross profit/loss is unavailable for periods with sales missing a saved product cost (${missing} affected sale${missing === 1 ? "" : "s"}). Set costs in Product stock for future sales. Overheads are not included.`
-    : "Gross profit/loss is sales revenue minus recorded product costs; overheads are not included.";
+  note.textContent = !state.demo && !state.expensesAvailable
+    ? "Apply the Shopwise expenses migration in Supabase to record expenses and calculate net profit. Gross profit uses the sales currently loaded in the app."
+    : missing
+    ? `Gross and net profit/loss is unavailable for ${missing === 1 ? "a period" : "periods"} with sales missing saved product costs. Set costs in Product stock for future sales. Recorded expenses are subtracted from gross profit.`
+    : "Gross profit/loss is sales revenue minus recorded product costs. Net profit/loss also subtracts expenses recorded below.";
   note.classList.toggle("warning", missing > 0);
+  renderExpenses();
 }
 
 function renderReport() {
@@ -467,6 +577,7 @@ function showApp() {
   const canManageInventory = state.demo || state.role === "owner";
   byId("inventory-add").hidden = !canManageInventory;
   byId("owner-finance").hidden = !canManageInventory;
+  byId("expenses-section").hidden = !canManageInventory;
   byId("team-section").hidden = state.demo || state.role !== "owner";
   openApp();
   navigateToScreen("Overview");
@@ -481,6 +592,7 @@ function startDemo() {
   state.role = "owner";
   state.products = readDemoStorage(storageProductsKey, demoProducts).map(normalizeProduct);
   state.sales = readDemoStorage(storageSalesKey, createDemoSales()).map(normalizeSale);
+  state.expenses = readDemoStorage(storageExpensesKey, []);
   showApp();
 }
 
@@ -568,16 +680,39 @@ async function loadShopData() {
   if (salesResult.error) throw salesResult.error;
   state.products = productsResult.data.map(normalizeProduct);
   state.sales = salesResult.data.map(normalizeSale);
+  state.expenses = [];
+  state.financialSummaries = null;
+  state.expensesAvailable = true;
   state.team = [];
   if (state.role === "owner") {
-    const [costsResult, saleCostsResult, teamResult] = await Promise.all([
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const todayKey = dateKey(now);
+    const mondayKey = dateKey(monday);
+    const [costsResult, saleCostsResult, teamResult, expensesResult, todayFinanceResult, weekFinanceResult] = await Promise.all([
       supabase.rpc("get_owner_product_costs", { target_shop_id: state.shop.id }),
       supabase.rpc("get_owner_sale_costs", { target_shop_id: state.shop.id }),
       supabase.rpc("list_shop_members", { target_shop_id: state.shop.id }),
+      supabase.from("shop_expenses").select("id,category,amount,description,expense_date,created_at").eq("shop_id", state.shop.id).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+      supabase.rpc("get_owner_financial_summary", { target_shop_id: state.shop.id, period_start: todayKey, period_end: todayKey }),
+      supabase.rpc("get_owner_financial_summary", { target_shop_id: state.shop.id, period_start: mondayKey, period_end: todayKey }),
     ]);
     if (costsResult.error) throw costsResult.error;
     if (saleCostsResult.error) throw saleCostsResult.error;
     if (teamResult.error) throw teamResult.error;
+    const expensesFeatureError = [expensesResult.error, todayFinanceResult.error, weekFinanceResult.error].find(Boolean);
+    if (expensesFeatureError) {
+      if (!isExpenseMigrationMissing(expensesFeatureError)) throw expensesFeatureError;
+      state.expensesAvailable = false;
+      state.expenses = [];
+    } else {
+      state.expenses = expensesResult.data;
+      state.financialSummaries = {
+        today: todayFinanceResult.data[0],
+        week: weekFinanceResult.data[0],
+      };
+    }
     const costs = new Map(costsResult.data.map((item) => [item.product_id, Number(item.unit_cost)]));
     const saleCosts = new Map(saleCostsResult.data.map((item) => [item.sale_id, {
       total: Number(item.cost_total),
@@ -922,6 +1057,68 @@ async function removeCashier(userId) {
   }
 }
 
+async function addExpense(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const formData = new FormData(form);
+  const category = String(formData.get("category"));
+  const amount = Number(formData.get("amount"));
+  const expenseDate = String(formData.get("date"));
+  const description = String(formData.get("description") || "").trim();
+  const submit = form.querySelector("[type=submit]");
+  if (!state.demo && state.role !== "owner") return showToast("Only a shop owner can record expenses");
+  if (!Number.isFinite(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return showToast("Enter a valid expense amount and date");
+  if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before saving an expense");
+  submit.disabled = true;
+  try {
+    if (state.demo) {
+      state.expenses.push({ id: `E-${crypto.randomUUID()}`, category, amount, description, expense_date: expenseDate, created_at: new Date().toISOString() });
+      persistDemo();
+    } else {
+      const { error } = await supabase.from("shop_expenses").insert({
+        shop_id: state.shop.id,
+        created_by: state.session.user.id,
+        category,
+        amount,
+        description,
+        expense_date: expenseDate,
+      });
+      if (error) throw error;
+      await loadShopData();
+    }
+    form.reset();
+    byId("expense-date").value = dateKey(new Date());
+    render();
+    showToast("Expense recorded");
+  } catch (error) {
+    showToast(error.message || "Could not save this expense");
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function deleteExpense(expenseId) {
+  const expense = state.expenses.find((item) => item.id === expenseId);
+  if (!expense || (!state.demo && state.role !== "owner")) return;
+  const label = expense.description?.trim() || expense.category;
+  if (!window.confirm(`Delete ${label} expense for ${money(expense.amount)}?`)) return;
+  if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before deleting an expense");
+  try {
+    if (state.demo) {
+      state.expenses = state.expenses.filter((item) => item.id !== expenseId);
+      persistDemo();
+    } else {
+      const { error } = await supabase.from("shop_expenses").delete().eq("shop_id", state.shop.id).eq("id", expenseId);
+      if (error) throw error;
+      await loadShopData();
+    }
+    render();
+    showToast("Expense deleted");
+  } catch (error) {
+    showToast(error.message || "Could not delete this expense");
+  }
+}
+
 async function voidSale(saleId) {
   const sale = state.sales.find((item) => item.id === saleId);
   if (!sale || sale.status === "voided") return;
@@ -1039,6 +1236,12 @@ function bindAppEvents() {
   byId("create-another-shop").addEventListener("click", () => showGate("setup-view"));
   byId("signout-from-shop-list").addEventListener("click", () => void signOut());
   byId("signout").addEventListener("click", () => void signOut());
+  byId("edit-profile").addEventListener("click", openProfileEditor);
+  byId("edit-profile-mobile").addEventListener("click", openProfileEditor);
+  byId("profile-form").addEventListener("submit", (event) => void saveProfileName(event));
+  byId("close-profile-modal").addEventListener("click", () => byId("profile-modal").classList.remove("open"));
+  byId("cancel-profile-modal").addEventListener("click", () => byId("profile-modal").classList.remove("open"));
+  byId("profile-modal").addEventListener("click", (event) => { if (event.target === byId("profile-modal")) byId("profile-modal").classList.remove("open"); });
   byId("start-demo").addEventListener("click", startDemo);
 
   byId("add-product").addEventListener("click", () => productModal.classList.add("open"));
@@ -1050,6 +1253,8 @@ function bindAppEvents() {
   byId("product-cost-input").addEventListener("input", updateCostPreview);
   byId("product-price-input").addEventListener("input", updateCostPreview);
   byId("team-form").addEventListener("submit", (event) => void addCashier(event));
+  byId("expense-form").addEventListener("submit", (event) => void addExpense(event));
+  byId("expense-date").value = dateKey(new Date());
   byId("products-grid").addEventListener("click", (event) => {
     const button = event.target.closest("[data-product-id]");
     if (button) addToCart(button.dataset.productId);
@@ -1102,12 +1307,19 @@ function bindAppEvents() {
     const button = event.target.closest("[data-remove-cashier]");
     if (button) void removeCashier(button.dataset.removeCashier);
   });
+  byId("expense-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-delete-expense]");
+    if (button) void deleteExpense(button.dataset.deleteExpense);
+  });
   byId("focus-search").addEventListener("click", () => {
     navigateToScreen("Sales", "sell-section");
     byId("product-search").focus();
   });
   byId("mobile-cart-button").addEventListener("click", () => navigateToScreen("Sales", "cart-title"));
-  byId("help-link").addEventListener("click", () => showToast("Shop setup guide coming soon"));
+  byId("help-link").addEventListener("click", () => byId("guide-modal").classList.add("open"));
+  byId("help-link-mobile").addEventListener("click", () => byId("guide-modal").classList.add("open"));
+  byId("close-guide-modal").addEventListener("click", () => byId("guide-modal").classList.remove("open"));
+  byId("guide-modal").addEventListener("click", (event) => { if (event.target === byId("guide-modal")) byId("guide-modal").classList.remove("open"); });
   const targetScreens = {
     "sell-section": "Sales",
     "cart-title": "Sales",
@@ -1123,7 +1335,11 @@ function bindAppEvents() {
     navigateToScreen(button.dataset.nav);
   }));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") productModal.classList.remove("open");
+    if (event.key === "Escape") {
+      productModal.classList.remove("open");
+      byId("profile-modal").classList.remove("open");
+      byId("guide-modal").classList.remove("open");
+    }
   });
   window.addEventListener("offline", () => {
     updateConnectionStatus();
