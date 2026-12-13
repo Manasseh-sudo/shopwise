@@ -33,9 +33,11 @@ Cashiers can record sales but cannot add products, change prices, or adjust inve
 
 The database caps successful sales at 60 per cashier per minute to reduce bulk-sale abuse. This does not replace gateway-level request throttling for invalid or failed requests. No customer phone number or PIN is collected for manual Mobile money confirmation.
 
-## Product costs, profit/loss, and cashier accounts
+## Product costs, expenses, profit/loss, and cashier accounts
 
-Run the `20261212000000_cost_and_roles.sql` migration after the existing migrations. Owners enter the unit cost before the selling price; the form previews gross profit or loss per item. Cost is saved with each new sale item so later cost changes do not rewrite past sales. Owners can see cost of goods sold and gross profit/loss for today and this week; these figures exclude overheads. Existing products have no known cost until an owner sets it in Product stock, and historical sales without a recorded cost are marked unavailable rather than treated as zero-cost sales. Cashiers cannot read product costs or profit/loss through the database or app.
+Run `20261212000000_cost_and_roles.sql` and then `20261213000000_expenses_and_net_profit.sql` after the earlier migrations. Owners enter the unit cost before the selling price; the form previews gross profit or loss per item. Cost is saved with each new sale item so later cost changes do not rewrite past sales. Existing products have no known cost until an owner sets it in Product stock, and historical sales without a recorded cost are marked unavailable rather than treated as zero-cost sales.
+
+Owners can add and remove dated expenses in Reports → Shop expenses, with categories for rent, wages, transport, utilities, supplies, and other costs. **Gross profit/loss = sales revenue − cost of goods sold. Net profit/loss = gross profit/loss − recorded expenses.** Shopwise shows these totals for today and the current week. The date-range database summary includes all matching sales and expenses rather than relying on the sales table's 200-row display limit. If any sale in a period has no saved product cost, gross and net profit/loss for that period are unavailable. Expense and cost records are owner-only in both the app and database; cashiers cannot read them.
 
 To add a cashier, have them create a Shopwise account with their email first. An owner can then add that registered email under Team accounts. Cashiers can record sales; owners can manage products and costs, restock, void sales, view financials, and add or remove cashiers. These account-management actions are owner-checked in the database.
 
