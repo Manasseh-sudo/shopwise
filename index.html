@@ -94,6 +94,12 @@
     .crumb b { color: var(--ink); font-weight: 600; }
     .connection-status { padding: 6px 8px; border-radius: 6px; background: var(--red-soft); color: var(--red); font-size: 9px; font-weight: 700; white-space: nowrap; }
     .top-actions { display: flex; align-items: center; gap: 11px; }
+    .update-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 42px 0; padding: 13px 15px; border: 1px solid #d5e8db; border-radius: 12px; background: #eff7f1; }
+    .update-copy strong { color: var(--green-dark); font-size: 12px; }
+    .update-copy p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .update-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+    .update-download { display: inline-flex; min-height: 35px; align-items: center; padding: 0 12px; border-radius: 7px; background: var(--green); color: white; font-size: 10px; font-weight: 700; text-decoration: none; }
+    .update-dismiss { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 19px; }
     .icon-button { display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #66716b; }
     .icon-button svg { width: 17px; height: 17px; }
     .new-order { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 0 15px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 3px 7px rgba(35,123,91,.16); transition: background .18s, transform .18s; }
@@ -206,6 +212,7 @@
     .toast svg { width: 16px; height: 16px; color: var(--green); }
     .content { display: none; }
     .shop-content { width: min(1320px, 100%); margin: 0 auto; padding: 32px 42px 48px; }
+    .app-screen[hidden] { display: none; }
     .shop-content .welcome-row { margin-bottom: 22px; }
     .shop-content h1 { font-size: 25px; }
     .shop-eyebrow { margin-bottom: 7px; color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
@@ -367,6 +374,7 @@
       .stat-card { padding-right: 13px; padding-left: 13px; }
       td, th { padding-right: 8px; padding-left: 8px; }
       .shop-content { padding-right: 28px; padding-left: 28px; }
+      .update-banner { margin-right: 28px; margin-left: 28px; }
       .shop-grid { grid-template-columns: minmax(0, 1.35fr) minmax(250px, .8fr); gap: 12px; }
       .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -383,6 +391,7 @@
       .mobile-nav button.active { color: var(--green); font-weight: 700; }
       .mobile-nav svg { width: 18px; height: 18px; }
       .shop-content { padding: 26px 22px 35px; }
+      .update-banner { margin: 14px 22px 0; }
       .shop-grid { grid-template-columns: minmax(0, 1fr) minmax(250px, .78fr); }
       .mobile-cart-bar.visible { position: fixed; z-index: 9; right: 12px; bottom: calc(59px + env(safe-area-inset-bottom)); left: 12px; display: flex; min-height: 51px; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px 7px 14px; border: 1px solid #dce5de; border-radius: 9px; background: rgba(255,255,255,.97); box-shadow: 0 6px 20px rgba(34,49,42,.12); }
       .mobile-cart-info { display: grid; gap: 3px; }
@@ -394,6 +403,9 @@
       .topbar { min-height: 61px; padding: env(safe-area-inset-top) 15px 0; }
       .content { padding: 23px 15px 28px; }
       .shop-content { padding: 22px 15px 30px; }
+      .update-banner { align-items: flex-start; margin: 12px 15px 0; padding: 12px; }
+      .update-actions { gap: 5px; }
+      .update-download { min-height: 33px; padding: 0 9px; }
       .top-actions { gap: 7px; }
       .top-actions .icon-button { width: 34px; height: 34px; }
       .new-order { min-height: 35px; padding: 0 10px; font-size: 10px; }
@@ -475,7 +487,7 @@
       </div>
       <p class="nav-label">Workspace</p>
       <nav class="nav-list">
-        <button class="nav-item active" type="button" data-nav="Overview"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Overview</button>
+        <button class="nav-item active" type="button" data-nav="Overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Overview</button>
         <button class="nav-item" type="button" data-nav="Sales"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h14v16H5zM8.5 8h7M8.5 11.5h7M8.5 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sales<span class="nav-count" id="nav-count">0</span></button>
         <button class="nav-item" type="button" data-nav="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4.5 7.8 12 12l7.5-4.2M12 12v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Inventory</button>
         <button class="nav-item" type="button" data-nav="Reports"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m8 10V5m8 14v-7M2.5 21h19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Reports</button>
@@ -493,13 +505,18 @@
         <div class="crumb">Workspace <span aria-hidden="true">/</span> <b id="crumb-page">Overview</b></div>
         <div class="top-actions">
           <span class="connection-status" id="connection-status" role="status" hidden>Offline · sales paused</span>
-          <button class="icon-button" type="button" aria-label="Search products" title="Search products" id="focus-search"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <button class="icon-button" type="button" aria-label="Search products" title="Search products" id="focus-search" hidden><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
           <button class="new-order" type="button" id="add-product"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Add product</span></button>
         </div>
       </header>
+      <aside class="update-banner" id="update-banner" role="status" hidden>
+        <div class="update-copy"><strong>Shopwise update available</strong><p id="update-message">A newer version is ready to download.</p></div>
+        <div class="update-actions"><a class="update-download" id="update-download" href="#" target="_blank" rel="noopener">Download update</a><button class="update-dismiss" id="dismiss-update" type="button" aria-label="Dismiss update notice">×</button></div>
+      </aside>
       <div class="shop-content" id="shop-content">
+        <section class="app-screen" id="overview-screen" data-screen="Overview" aria-labelledby="overview-heading">
         <div class="welcome-row">
-          <div><div class="shop-eyebrow" id="today-label">Your shop at a glance <span class="demo-badge" id="demo-badge" hidden>DEMO DATA</span></div><h1>Good morning, <span id="greeting-name">shop owner</span></h1><p class="welcome-sub">A clear view of today's sales and stock at <span id="welcome-shop-name">your shop</span>.</p></div>
+          <div><div class="shop-eyebrow" id="today-label">Your shop at a glance <span class="demo-badge" id="demo-badge" hidden>DEMO DATA</span></div><h1 id="overview-heading"><span id="greeting-period">Good morning</span>, <span id="greeting-name">shop owner</span></h1><p class="welcome-sub">A clear view of today's sales and stock at <span id="welcome-shop-name">your shop</span>.</p></div>
           <div class="date-pill" id="today-date"></div>
         </div>
         <section class="shop-stats" aria-label="Shop summary">
@@ -519,6 +536,8 @@
             <div class="dashboard-activity" id="dashboard-activity" aria-live="polite"></div>
           </section>
         </div>
+        </section>
+        <section class="app-screen" id="sales-screen" data-screen="Sales" aria-labelledby="sell-title" hidden>
         <div class="shop-grid">
           <section class="shop-panel" id="sell-section" aria-labelledby="sell-title">
             <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="sell-title">Record a sale</h2><p class="shop-panel-subtitle">Tap an item to add it to the basket.</p></div><div class="shop-tools"><input class="product-search" id="product-search" type="search" placeholder="Find a product" aria-label="Find a product"></div></div>
@@ -539,17 +558,21 @@
               </div>
               <button class="complete-sale" id="complete-sale" type="button" disabled><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16l-1.5 13h-13L4 7ZM8 7a4 4 0 0 1 8 0M9 11v5m6-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Complete sale</button>
             </section>
-            <section class="shop-panel low-stock-panel" aria-labelledby="low-stock-title"><div class="shop-panel-head"><div><h2 class="shop-panel-title" id="low-stock-title">Stock running low</h2><p class="shop-panel-subtitle">Items at or below their reorder level.</p></div><button class="section-link" type="button" data-scroll="inventory-section">View stock</button></div><div class="low-stock-list" id="low-stock-list"></div></section>
           </aside>
         </div>
         <section class="shop-panel wide-panel" id="sales-section" aria-labelledby="sales-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="sales-title">Recent sales</h2><p class="shop-panel-subtitle">Your latest recorded transactions.</p></div><button class="section-link" type="button" data-scroll="reports-section">Sales report</button></div>
           <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Sale</th><th>Time</th><th>Items</th><th>Payment</th><th>Total</th><th>Action</th></tr></thead><tbody id="sales-table"></tbody></table><div class="empty-state" id="sales-empty" hidden>No sales recorded yet. Add items to a sale and check out.</div></div>
         </section>
+        </section>
+        <section class="app-screen" id="inventory-screen" data-screen="Inventory" aria-labelledby="inventory-title" hidden>
+          <section class="shop-panel low-stock-panel" aria-labelledby="low-stock-title"><div class="shop-panel-head"><div><h2 class="shop-panel-title" id="low-stock-title">Stock running low</h2><p class="shop-panel-subtitle">Items at or below their reorder level.</p></div><button class="section-link" type="button" data-scroll="inventory-section">View stock</button></div><div class="low-stock-list" id="low-stock-list"></div></section>
         <section class="shop-panel wide-panel" id="inventory-section" aria-labelledby="inventory-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="inventory-title">Product stock</h2><p class="shop-panel-subtitle">Current quantities and selling prices.</p></div><button class="section-link" type="button" id="inventory-add">+ Add product</button></div>
           <div class="shop-table-wrap"><table class="shop-table"><thead><tr><th>Product</th><th>Category</th><th id="inventory-cost-heading" hidden>Unit cost</th><th>Price</th><th id="inventory-margin-heading" hidden>Unit P/L</th><th>In stock</th><th>Action</th></tr></thead><tbody id="inventory-table"></tbody></table><div class="empty-state" id="inventory-empty" hidden>No products yet. Add your first product to start selling.</div></div>
         </section>
+        </section>
+        <section class="app-screen" id="reports-screen" data-screen="Reports" aria-labelledby="report-title" hidden>
         <section class="shop-panel wide-panel" id="reports-section" aria-labelledby="report-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="report-title">Sales overview</h2><p class="shop-panel-subtitle">Recorded sales by day this week.</p></div><span class="demo-badge" id="report-demo-badge" hidden style="margin-left:0;vertical-align:0">SAMPLE WEEK</span></div>
           <div class="report-grid"><div class="report-chart" id="report-chart" aria-label="Weekly sales chart"></div><div class="payment-summary"><div class="payment-summary-row"><span class="payment-dot"></span>Cash<strong id="cash-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Confirmed mobile money<strong id="mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Unconfirmed mobile money<strong id="unconfirmed-mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Credit<strong id="credit-total">K0</strong></div></div></div>
@@ -567,6 +590,7 @@
           <form class="team-form" id="team-form"><input id="cashier-email" name="email" type="email" required autocomplete="off" placeholder="Cashier's registered email" aria-label="Cashier's registered email"><button class="save-button" type="submit">Add cashier</button></form>
           <p class="team-help">The cashier must first create a Shopwise account with this email. They can sign in to this shop after you add them here.</p>
           <div class="team-list" id="team-list"></div>
+        </section>
         </section>
       </div>
       <div class="content">
@@ -610,8 +634,8 @@
     </main>
   </div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
-    <button class="active" type="button" data-nav="Overview"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Home</button>
-    <button type="button" data-nav="Sell"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16l-1.5 13h-13L4 7ZM8 7a4 4 0 0 1 8 0M9 11v5m6-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sell</button>
+    <button class="active" type="button" data-nav="Overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Home</button>
+    <button type="button" data-nav="Sales"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16l-1.5 13h-13L4 7ZM8 7a4 4 0 0 1 8 0M9 11v5m6-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sales</button>
     <button type="button" data-nav="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4.5 7.8 12 12l7.5-4.2M12 12v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Stock</button>
     <button type="button" data-nav="Reports"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m8 10V5m8 14v-7M2.5 21h19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Reports</button>
   </nav>
@@ -865,13 +889,6 @@
     document.getElementById("mobile-cart-button").addEventListener("click", () => scrollToSection("cart-title"));
     document.getElementById("help-link").addEventListener("click", () => showToast("Shop setup guide coming soon"));
     document.querySelectorAll("[data-scroll]").forEach((button) => button.addEventListener("click", () => scrollToSection(button.dataset.scroll)));
-    document.querySelectorAll("[data-nav]").forEach((button) => button.addEventListener("click", () => {
-      const name = button.dataset.nav;
-      const sections = { Overview: "shop-content", Sales: "sales-section", Sell: "sell-section", Inventory: "inventory-section", Reports: "reports-section" };
-      document.querySelectorAll("[data-nav]").forEach((item) => item.classList.toggle("active", item.dataset.nav === name));
-      document.getElementById("crumb-page").textContent = name === "Sell" ? "Sales" : name;
-      scrollToSection(sections[name] || "shop-content");
-    }));
     render();
   </script>
   <script type="module" src="/src/main.js"></script>

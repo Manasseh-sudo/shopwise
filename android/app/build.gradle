@@ -6,6 +6,8 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def shopwiseVersionCode = (project.findProperty('SHOPWISE_VERSION_CODE') ?: '1').toInteger()
+def shopwiseVersionName = project.findProperty('SHOPWISE_VERSION_NAME') ?: '1.0'
 
 android {
     namespace "com.shopwise.app"
@@ -13,8 +15,8 @@ android {
     defaultConfig {
         applicationId "com.shopwise.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode shopwiseVersionCode
+        versionName shopwiseVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -32,6 +34,7 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.activity:activity:$androidxActivityVersion"
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
@@ -39,6 +42,26 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+def releaseApkDir = layout.buildDirectory.dir('outputs/apk/release')
+def shopwiseDebugOutputDir = layout.buildDirectory.dir('outputs/shopwise/debug')
+def shopwiseReleaseOutputDir = layout.buildDirectory.dir('outputs/shopwise/release')
+def copyShopwiseDebugApk = tasks.register('copyShopwiseDebugApk', Copy) {
+    dependsOn 'packageDebug'
+    from(layout.buildDirectory.file('outputs/apk/debug/app-debug.apk'))
+    into(shopwiseDebugOutputDir)
+    rename { 'Shopwise.apk' }
+}
+def copyShopwiseReleaseApk = tasks.register('copyShopwiseReleaseApk', Copy) {
+    dependsOn 'packageRelease'
+    from(fileTree(releaseApkDir) { include 'app-release*.apk' })
+    into(shopwiseReleaseOutputDir)
+    rename { 'Shopwise.apk' }
+}
+tasks.configureEach { task ->
+    if (task.name == 'assembleDebug') task.finalizedBy copyShopwiseDebugApk
+    if (task.name == 'assembleRelease') task.finalizedBy copyShopwiseReleaseApk
 }
 
 apply from: 'capacitor.build.gradle'

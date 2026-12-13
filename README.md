@@ -60,6 +60,18 @@ npm run android:open
 
 In Android Studio, select an emulator or connected Android device and run the `app` configuration. For subsequent web changes, run `npm run android:sync` before launching Android Studio or rebuilding the APK. If regenerating the native project from a web-only checkout, run `npx cap add android` once before syncing. The application ID is `com.shopwise.app`.
 
+Debug APK builds are copied as `Shopwise.apk` to `android/app/build/outputs/shopwise/debug/`. The Android bundle checks the public [`shopwise-downloads` manifest](https://raw.githubusercontent.com/Manasseh-sudo/shopwise-downloads/main/latest.json) on launch and when it returns to the foreground. It shows an in-app update notice when that manifest's version is newer than the installed app.
+
+```json
+{
+  "version": "1.0",
+  "downloadUrl": "https://github.com/Manasseh-sudo/shopwise-downloads/releases/latest/download/Shopwise.apk",
+  "releaseNotes": "The current Shopwise Android release."
+}
+```
+
+For each update, increment both Android version fields and build a debug APK with the same development signing key: `cd android && ./gradlew assembleDebug -PSHOPWISE_VERSION_CODE=2 -PSHOPWISE_VERSION_NAME=1.0.1`. Upload `android/app/build/outputs/shopwise/debug/Shopwise.apk` as an asset in a new release in `Manasseh-sudo/shopwise-downloads`, then update `latest.json` there with the same version and release notes. Keep the same signing key for APK updates. This is an in-app notice; it cannot alert a user while Shopwise is closed.
+
 For production builds, configure `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` before syncing/building, just as for web deployment. Add `com.shopwise.app://auth/callback` to the Supabase Auth redirect allow list for Android signup confirmation and password recovery links. The app handles these links through Android deep linking. Demo mode stores data only on that device and is not suitable for real shop records.
 
 Deploy the generated `dist/` directory to a static host. Set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` in the **build environment**, then rebuild and redeploy. Vite embeds these values when it builds the frontend. For Cloudflare Workers, adding them only as Worker runtime variables/secrets does not change an already-built frontend; make them available to the build step (or set them in `.env.local` before building locally and deploy the resulting `dist/`). If the deployed app shows “Connect your shop database,” its current bundle was built without one or both values. The URL and publishable anon key are public client configuration; never use a service-role key in the browser. The `public/_headers` file provides security headers on hosts that support the Netlify/Cloudflare Pages `_headers` format. For other hosts, configure equivalent response headers in the host dashboard, and add your Supabase URL to the Content-Security-Policy `connect-src` directive if it uses a custom domain. Database RLS is the data access boundary. Do not launch until production Auth URLs, email delivery, authentication rate limits, owner MFA, database backups, and privacy/support details are configured.

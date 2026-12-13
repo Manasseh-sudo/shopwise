@@ -23,6 +23,9 @@ const state = {
   checkoutLocked: false,
   checkoutInFlight: false,
   passwordRecoveryPending: false,
+  activeScreen: "Overview",
+  updateVersion: null,
+  updateCheckInProgress: false,
 };
 
 const authShell = byId("auth-shell");
@@ -68,6 +71,26 @@ function openApp() {
   mobileNav.hidden = false;
 }
 
+function navigateToScreen(name, targetId) {
+  const screenNames = ["Overview", "Sales", "Inventory", "Reports"];
+  const screenName = screenNames.includes(name) ? name : "Overview";
+  state.activeScreen = screenName;
+  document.querySelectorAll(".app-screen[data-screen]").forEach((screen) => {
+    screen.hidden = screen.dataset.screen !== screenName;
+  });
+  document.querySelectorAll("[data-nav]").forEach((button) => {
+    const active = button.dataset.nav === screenName;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  byId("crumb-page").textContent = screenName;
+  byId("add-product").hidden = screenName !== "Inventory" || (!state.demo && state.role !== "owner");
+  byId("focus-search").hidden = screenName !== "Sales";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (targetId) requestAnimationFrame(() => byId(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
 function readDemoStorage(key, fallback) {
   try {
     const saved = localStorage.getItem(key);
@@ -91,6 +114,61 @@ function activeShopName() {
   return state.shop?.name || "your shop";
 }
 
+function updateGreeting() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  byId("greeting-period").textContent = greeting;
+}
+
+function compareVersions(left, right) {
+  const read = (version) => {
+    const match = String(version).trim().match(/^v?(\d+)\.(\d+)(?:\.(\d+))?$/);
+    return match ? [Number(match[1]), Number(match[2]), Number(match[3] || 0)] : null;
+  };
+  const first = read(left);
+  const second = read(right);
+  if (!first || !second) return null;
+  for (let index = 0; index < first.length; index += 1) {
+    if (first[index] !== second[index]) return first[index] > second[index] ? 1 : -1;
+  }
+  return 0;
+}
+
+async function checkForAppUpdate() {
+  const manifestUrl = import.meta.env.VITE_UPDATE_MANIFEST_URL?.trim();
+  if (!Capacitor.isNativePlatform() || !manifestUrl || state.updateCheckInProgress) return;
+  state.updateCheckInProgress = true;
+  try {
+    const manifestLocation = new URL(manifestUrl);
+    if (manifestLocation.protocol !== "https:") return;
+    const [appInfo, response] = await Promise.all([
+      App.getInfo(),
+      fetch(manifestLocation, { cache: "no-store" }),
+    ]);
+    if (!response.ok) return;
+    const manifest = await response.json();
+    const version = String(manifest.version || "").trim();
+    const comparison = compareVersions(version, appInfo.version);
+    if (comparison !== 1) {
+      byId("update-banner").hidden = true;
+      return;
+    }
+    const downloadUrl = new URL(String(manifest.downloadUrl || ""));
+    if (downloadUrl.protocol !== "https:") return;
+    if (localStorage.getItem("shopwise-dismissed-update") === version) return;
+    state.updateVersion = version;
+    byId("update-message").textContent = manifest.releaseNotes
+      ? `Version ${version} is ready. ${String(manifest.releaseNotes)}`
+      : `Version ${version} is ready. You are using version ${appInfo.version}.`;
+    byId("update-download").href = downloadUrl.href;
+    byId("update-banner").hidden = false;
+  } catch {
+    // Update checks are optional; a network or manifest error must not block app use.
+  } finally {
+    state.updateCheckInProgress = false;
+  }
+}
+
 function setShopIdentity() {
   const email = state.session?.user?.email || "Shop owner";
   const name = email.includes("@") ? email.slice(0, email.indexOf("@")) : email;
@@ -99,6 +177,7 @@ function setShopIdentity() {
   byId("profile-avatar").textContent = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   byId("profile-shop-name").textContent = activeShopName();
   byId("welcome-shop-name").textContent = activeShopName();
+  updateGreeting();
   byId("greeting-name").textContent = displayName.split(" ")[0];
   byId("demo-badge").hidden = !state.demo;
   byId("report-demo-badge").hidden = !state.demo;
@@ -386,12 +465,13 @@ function addToCart(productId) {
 function showApp() {
   setShopIdentity();
   const canManageInventory = state.demo || state.role === "owner";
-  byId("add-product").hidden = !canManageInventory;
   byId("inventory-add").hidden = !canManageInventory;
   byId("owner-finance").hidden = !canManageInventory;
   byId("team-section").hidden = state.demo || state.role !== "owner";
   openApp();
+  navigateToScreen("Overview");
   render();
+  void checkForAppUpdate();
 }
 
 function startDemo() {
@@ -871,6 +951,16 @@ async function voidSale(saleId) {
 }
 
 function bindAppEvents() {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      updateGreeting();
+      if (!appShell.hidden) void checkForAppUpdate();
+    }
+  });
+  byId("dismiss-update").addEventListener("click", () => {
+    if (state.updateVersion) localStorage.setItem("shopwise-dismissed-update", state.updateVersion);
+    byId("update-banner").hidden = true;
+  });
   byId("auth-switch").addEventListener("click", () => {
     state.signup = !state.signup;
     showAuth();
@@ -1013,18 +1103,24 @@ function bindAppEvents() {
     if (button) void removeCashier(button.dataset.removeCashier);
   });
   byId("focus-search").addEventListener("click", () => {
-    byId("sell-section").scrollIntoView({ behavior: "smooth", block: "start" });
+    navigateToScreen("Sales", "sell-section");
     byId("product-search").focus();
   });
-  byId("mobile-cart-button").addEventListener("click", () => byId("cart-title").scrollIntoView({ behavior: "smooth", block: "center" }));
+  byId("mobile-cart-button").addEventListener("click", () => navigateToScreen("Sales", "cart-title"));
   byId("help-link").addEventListener("click", () => showToast("Shop setup guide coming soon"));
-  document.querySelectorAll("[data-scroll]").forEach((button) => button.addEventListener("click", () => byId(button.dataset.scroll).scrollIntoView({ behavior: "smooth", block: "start" })));
+  const targetScreens = {
+    "sell-section": "Sales",
+    "cart-title": "Sales",
+    "sales-section": "Sales",
+    "inventory-section": "Inventory",
+    "reports-section": "Reports",
+  };
+  document.querySelectorAll("[data-scroll]").forEach((button) => button.addEventListener("click", () => {
+    const targetId = button.dataset.scroll;
+    navigateToScreen(targetScreens[targetId] || "Overview", targetId);
+  }));
   document.querySelectorAll("[data-nav]").forEach((button) => button.addEventListener("click", () => {
-    const name = button.dataset.nav;
-    const sections = { Overview: "shop-content", Sales: "sales-section", Sell: "sell-section", Inventory: "inventory-section", Reports: "reports-section" };
-    document.querySelectorAll("[data-nav]").forEach((item) => item.classList.toggle("active", item.dataset.nav === name));
-    byId("crumb-page").textContent = name === "Sell" ? "Sales" : name;
-    byId(sections[name] || "shop-content").scrollIntoView({ behavior: "smooth", block: "start" });
+    navigateToScreen(button.dataset.nav);
   }));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") productModal.classList.remove("open");
