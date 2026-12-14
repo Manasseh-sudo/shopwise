@@ -1,3 +1,5 @@
+import { buildReceipt, clearReceipt, closeDay, offerReceipt, shareReceipt, showLowStock } from "./extras.js";
+import { clearCache, discardFailed, isNetworkError, queueSale, readCache, readQueue, subtractPending, syncQueue, writeCache } from "./offline.js";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { createDemoSales, demoProducts } from "./demo-data.js";
@@ -140,7 +142,7 @@ function compareVersions(left, right) {
 }
 
 async function checkForAppUpdate() {
-  const manifestUrl = import.meta.env.VITE_UPDATE_MANIFEST_URL?.trim();
+  const manifestUrl = import.meta.env.VITE_UPDATE_MANIFEST_URL?.trim() || "https://raw.githubusercontent.com/Manasseh-sudo/shopwise-downloads/main/latest.json";
   if (!Capacitor.isNativePlatform() || !manifestUrl || state.updateCheckInProgress) return;
   state.updateCheckInProgress = true;
   try {
@@ -196,8 +198,41 @@ function openProfileEditor() {
   byId("profile-name-input").value = byId("profile-name").textContent;
   byId("profile-notice").textContent = "";
   byId("profile-notice").hidden = true;
+  byId("switch-shop").hidden = state.demo || state.memberships.length < 2;
+  void showAppVersion();
   byId("profile-modal").classList.add("open");
   byId("profile-name-input").focus();
+}
+
+async function showAppVersion() {
+  const native = Capacitor.isNativePlatform();
+  byId("check-update").hidden = !native;
+  try {
+    byId("app-version").textContent = native ? `Shopwise version ${(await App.getInfo()).version}` : "Shopwise web app";
+  } catch {
+    byId("app-version").textContent = "Shopwise";
+  }
+}
+
+async function checkForUpdateNow() {
+  if (!navigator.onLine) return showToast("Connect to the internet to check for updates");
+  localStorage.removeItem("shopwise-dismissed-update");
+  await checkForAppUpdate();
+  byId("profile-modal").classList.remove("open");
+  if (byId("update-banner").hidden) showToast("No update found");
+}
+
+function switchShop() {
+  clearReceipt();
+  if (state.checkoutInFlight) return showToast("Wait for the sale to finish");
+  if (state.cart.size && !window.confirm("Switching shops will clear your basket. Continue?")) return;
+  resetCart();
+  state.category = "All";
+  state.shop = null;
+  sessionStorage.removeItem("shopwise-active-shop");
+  byId("profile-modal").classList.remove("open");
+  showGate("shop-select-view");
+  byId("shop-list").innerHTML = state.memberships.map((shop) => `<button class="shop-choice" type="button" data-shop-id="${safeText(shop.id)}">${safeText(shop.name)}</button>`).join("");
 }
 
 async function saveProfileName(event) {
@@ -318,7 +353,7 @@ function renderCart() {
   byId("mobile-cart-bar").classList.toggle("visible", quantity > 0);
   byId("cart-subtotal").textContent = money(total);
   byId("cart-total").textContent = money(total);
-  byId("complete-sale").disabled = quantity === 0 || state.checkoutInFlight || (!state.demo && !navigator.onLine);
+  byId("complete-sale").disabled = quantity === 0 || state.checkoutInFlight;
   byId("complete-sale").textContent = state.checkoutInFlight ? "Recording sale…" : state.checkoutLocked ? "Retry same sale" : "Complete sale";
   byId("clear-cart").disabled = state.checkoutLocked;
   byId("cart-items").innerHTML = lines.length ? lines.map(({ product, quantity: count }) => `
@@ -382,7 +417,7 @@ function renderInventory() {
     const costCells = canSeeCosts
       ? `<td>${product.cost === null ? "Not set" : money(product.cost)} <button class="restock-button" type="button" data-edit-cost="${safeText(product.id)}">${product.cost === null ? "Set cost" : "Edit cost"}</button></td><td class="${product.cost !== null && product.price < product.cost ? "sale-voided-label" : ""}">${product.cost === null ? "—" : money(product.price - product.cost)}</td>`
       : "";
-    return `<tr><td class="table-product">${safeText(product.name)}</td><td>${safeText(product.category)}</td>${costCells}<td>${money(product.price)}</td><td><span class="stock-pill ${product.stock <= product.reorderAt ? "low" : ""}">${product.stock} units</span></td><td>${canSeeCosts ? `<button class="restock-button" type="button" data-restock="${safeText(product.id)}" aria-label="Restock ${safeText(product.name)} by 5 units">Restock +5</button>` : ""}</td></tr>`;
+    return `<tr><td class="table-product">${safeText(product.name)}</td><td>${safeText(product.category)}</td>${costCells}<td>${money(product.price)}</td><td><span class="stock-pill ${product.stock <= product.reorderAt ? "low" : ""}">${product.stock} units</span></td><td>${canSeeCosts ? `<button class="restock-button" type="button" data-restock="${safeText(product.id)}" aria-label="Restock ${safeText(product.name)} by 5 units">Restock</button>` : ""}</td></tr>`;
   }).join("");
   byId("inventory-empty").hidden = state.products.length > 0;
 }
@@ -550,6 +585,7 @@ function render() {
   renderInventory();
   renderReport();
   renderTeam();
+  showLowStock(state.products);
   byId("today-date").textContent = new Intl.DateTimeFormat("en-ZM", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
   updateConnectionStatus();
 }
@@ -677,9 +713,28 @@ async function getMemberships() {
 }
 
 async function loadShopData() {
-  const [productsResult, salesResult] = await Promise.all([
+  let ownerRequest = null;
+  if (state.role === "owner") {
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const todayKey = dateKey(now);
+    const mondayKey = dateKey(monday);
+    ownerRequest = Promise.all([
+      supabase.rpc("get_owner_product_costs", { target_shop_id: state.shop.id }),
+      supabase.rpc("get_owner_sale_costs", { target_shop_id: state.shop.id }),
+      supabase.rpc("list_shop_members", { target_shop_id: state.shop.id }),
+      supabase.from("shop_expenses").select("id,category,amount,description,expense_date,created_at").eq("shop_id", state.shop.id).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+      supabase.rpc("get_owner_financial_summary", { target_shop_id: state.shop.id, period_start: todayKey, period_end: todayKey }),
+      supabase.rpc("get_owner_financial_summary", { target_shop_id: state.shop.id, period_start: mondayKey, period_end: todayKey }),
+    ]);
+  }
+  const [[productsResult, salesResult], ownerResults] = await Promise.all([
+    Promise.all([
     supabase.from("products").select("id,name,category,unit_price,stock_on_hand,reorder_level").eq("shop_id", state.shop.id).eq("active", true).order("name"),
     supabase.from("sales").select("id,total,payment_method,created_at,status,voided_at,payment_provider,payment_reference,payment_confirmation_status,payment_confirmed_at,sale_items(product_id,product_name,quantity,unit_price)").eq("shop_id", state.shop.id).order("created_at", { ascending: false }).limit(200),
+  ]),
+    ownerRequest,
   ]);
   if (productsResult.error) throw productsResult.error;
   if (salesResult.error) throw salesResult.error;
@@ -689,20 +744,8 @@ async function loadShopData() {
   state.financialSummaries = null;
   state.expensesAvailable = true;
   state.team = [];
-  if (state.role === "owner") {
-    const now = new Date();
-    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-    const todayKey = dateKey(now);
-    const mondayKey = dateKey(monday);
-    const [costsResult, saleCostsResult, teamResult, expensesResult, todayFinanceResult, weekFinanceResult] = await Promise.all([
-      supabase.rpc("get_owner_product_costs", { target_shop_id: state.shop.id }),
-      supabase.rpc("get_owner_sale_costs", { target_shop_id: state.shop.id }),
-      supabase.rpc("list_shop_members", { target_shop_id: state.shop.id }),
-      supabase.from("shop_expenses").select("id,category,amount,description,expense_date,created_at").eq("shop_id", state.shop.id).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
-      supabase.rpc("get_owner_financial_summary", { target_shop_id: state.shop.id, period_start: todayKey, period_end: todayKey }),
-      supabase.rpc("get_owner_financial_summary", { target_shop_id: state.shop.id, period_start: mondayKey, period_end: todayKey }),
-    ]);
+  if (ownerResults) {
+    const [costsResult, saleCostsResult, teamResult, expensesResult, todayFinanceResult, weekFinanceResult] = ownerResults;
     if (costsResult.error) throw costsResult.error;
     if (saleCostsResult.error) throw saleCostsResult.error;
     if (teamResult.error) throw teamResult.error;
@@ -730,6 +773,11 @@ async function loadShopData() {
     });
     state.team = teamResult.data;
   }
+  if (!state.demo) {
+    const { shop, role, memberships, products, sales, expenses, financialSummaries, expensesAvailable, team } = state;
+    writeCache({ user: state.session.user, shop, role, memberships, products, sales, expenses, financialSummaries, expensesAvailable, team });
+    subtractPending(state.products, state.shop.id);
+  }
 }
 
 async function chooseShop(shop) {
@@ -738,15 +786,83 @@ async function chooseShop(shop) {
   sessionStorage.setItem("shopwise-active-shop", shop.id);
   try {
     await loadShopData();
+    state.shopUserId = state.session?.user.id;
     showApp();
   } catch (error) {
+    if (openCached(shop.id)) return;
     state.shop = null;
     showGate("shop-select-view");
     showNotice(error.message || "Could not load this shop. Check your connection and database setup.", true);
   }
 }
 
-async function handleSession(session) {
+let sessionLoad = null;
+
+function handleSession(session) {
+  if (!session) {
+    if (!navigator.onLine && openCached()) return Promise.resolve();
+    state.shop = null;
+    sessionLoad = null;
+    showAuth();
+    return Promise.resolve();
+  }
+  state.session = session;
+  const userId = session.user.id;
+  if (state.shop && !appShell.hidden && state.shopUserId === userId) return Promise.resolve();
+  if (sessionLoad?.userId === userId) return sessionLoad.promise;
+  const load = { userId };
+  sessionLoad = load;
+  load.promise = loadSession(session).finally(() => {
+    if (sessionLoad === load) sessionLoad = null;
+  });
+  return load.promise;
+}
+
+function openCached(shopId) {
+  const cache = readCache();
+  if (!cache || (shopId && cache.shop.id !== shopId) || (state.session && state.session.user.id !== cache.user.id)) return false;
+  const { user, ...data } = cache;
+  Object.assign(state, data);
+  state.session ||= { user };
+  state.shopUserId = user.id;
+  subtractPending(state.products, state.shop.id);
+  showApp();
+  showPending();
+  return true;
+}
+
+function showPending() {
+  const mine = readQueue().filter((sale) => sale.userId === state.session?.user.id);
+  const failed = mine.filter((sale) => sale.error);
+  const button = byId("pending-sales");
+  button.hidden = !mine.length;
+  button.textContent = failed.length
+    ? `${failed.length} offline sale(s) rejected. Tap to review`
+    : `${mine.length} sale(s) waiting to sync`;
+}
+
+async function syncPending() {
+  if (state.demo || !supabase || !navigator.onLine || !state.shop) return;
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return;
+  const sent = await syncQueue(supabase, data.session.user.id);
+  showPending();
+  if (sent && state.shop) {
+    await loadShopData();
+    render();
+    showToast(`${sent} offline sale(s) synced`);
+  }
+}
+
+function reviewPending() {
+  const failed = readQueue().filter((sale) => sale.error);
+  if (!failed.length) return void syncPending();
+  const list = failed.map((sale) => `${new Date(sale.createdAt).toLocaleString()} ${money(sale.total)}: ${sale.error}`).join("\n");
+  if (window.confirm(`These sales were not recorded:\n${list}\n\nNote them down. Remove them from this phone?`)) discardFailed();
+  showPending();
+}
+
+async function loadSession(session) {
   if (!session) {
     showAuth();
     return;
@@ -765,12 +881,14 @@ async function handleSession(session) {
     showGate("shop-select-view");
     byId("shop-list").innerHTML = state.memberships.map((shop) => `<button class="shop-choice" type="button" data-shop-id="${safeText(shop.id)}">${safeText(shop.name)}</button>`).join("");
   } catch (error) {
+    if (openCached()) return;
     showAuth();
     showNotice(error.message || "Could not load your shop membership.", true);
   }
 }
 
 async function signOut() {
+  clearReceipt();
   if (state.demo) {
     state.demo = false;
     showGate("demo-view");
@@ -780,6 +898,7 @@ async function signOut() {
   if (error) showToast(error.message);
   else {
     sessionStorage.removeItem("shopwise-active-shop");
+    clearCache();
     state.shop = null;
     state.session = null;
     showAuth();
@@ -863,7 +982,7 @@ function createCheckoutKey() {
 async function completeSale() {
   const lines = currentCart();
   if (!lines.length || state.checkoutInFlight) return;
-  if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before recording this sale");
+  if (!state.demo && !navigator.onLine && state.paymentMethod === "Mobile money") return showToast("Mobile money needs an internet connection");
   if (lines.some((line) => line.quantity > line.product.stock)) return showToast("Update the basket: stock changed");
   const manualMobilePayment = state.paymentMethod === "Mobile money";
   const paymentProvider = manualMobilePayment ? byId("mobile-payment-provider").value : null;
@@ -876,6 +995,25 @@ async function completeSale() {
     return showToast("That payment reference is already recorded for this provider");
   }
   if (manualMobilePayment && !window.confirm(`Before recording ${money(cartTotal())} as paid: have you confirmed the successful payment, exact amount, and this shop's merchant account in ${paymentProvider}?`)) return;
+  const receipt = buildReceipt(state.shop?.name || "Shopwise", state.paymentMethod, lines);
+  const saveOffline = () => {
+    queueSale({
+      key: state.checkoutKey || createCheckoutKey(),
+      userId: state.session.user.id,
+      shopId: state.shop.id,
+      method: state.paymentMethod,
+      items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
+      total: cartTotal(),
+      createdAt: new Date().toISOString(),
+    });
+    lines.forEach(({ product, quantity }) => { product.stock -= quantity; });
+    resetCart();
+    render();
+    offerReceipt(receipt);
+    showPending();
+    showToast("Sale saved on this phone. It will sync when online");
+  };
+  if (!state.demo && !navigator.onLine) return saveOffline();
   state.checkoutLocked = true;
   state.checkoutInFlight = true;
   renderCart();
@@ -923,8 +1061,10 @@ async function completeSale() {
     }
     resetCart();
     render();
+    offerReceipt(receipt);
     showToast("Sale recorded");
   } catch (error) {
+    if (!state.demo && !manualMobilePayment && isNetworkError(error)) return saveOffline();
     state.checkoutLocked = true;
     state.checkoutInFlight = false;
     renderCart();
@@ -978,17 +1118,21 @@ async function restockProduct(productId) {
   const product = state.products.find((item) => item.id === productId);
   if (!product) return;
   if (!state.demo && !navigator.onLine) return showToast("Connect to the internet before adjusting stock");
+  const answer = window.prompt(`How many units of ${product.name} are you adding?`, "5");
+  if (answer === null) return;
+  const amount = Number(answer.trim());
+  if (!Number.isInteger(amount) || amount < 1 || amount > 100000) return showToast("Enter a whole number from 1 to 100,000");
   try {
     if (state.demo) {
-      product.stock += 5;
+      product.stock += amount;
       persistDemo();
     } else {
-      const { error } = await supabase.rpc("restock_product", { target_shop_id: state.shop.id, target_product_id: productId, quantity_to_add: 5 });
+      const { error } = await supabase.rpc("restock_product", { target_shop_id: state.shop.id, target_product_id: productId, quantity_to_add: amount });
       if (error) throw error;
       await loadShopData();
     }
     render();
-    showToast(`${product.name} restocked by 5`);
+    showToast(`${product.name} restocked by ${amount}`);
   } catch (error) {
     showToast(error.message || "Could not update stock");
   }
@@ -1153,6 +1297,14 @@ async function voidSale(saleId) {
 }
 
 function bindAppEvents() {
+  byId("share-receipt").addEventListener("click", shareReceipt);
+  byId("close-day").addEventListener("click", () => closeDay(state));
+  byId("pending-sales").addEventListener("click", reviewPending);
+  window.addEventListener("online", () => void syncPending());
+  setInterval(() => { showPending(); void syncPending(); }, 30 * 1000);
+  setInterval(() => {
+    if (!document.hidden && !appShell.hidden) void checkForAppUpdate();
+  }, 15 * 60 * 1000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       updateGreeting();
@@ -1286,6 +1438,8 @@ function bindAppEvents() {
   byId("signout-from-shop-list").addEventListener("click", () => void signOut());
   byId("signout").addEventListener("click", () => void signOut());
   byId("edit-profile").addEventListener("click", openProfileEditor);
+  byId("switch-shop").addEventListener("click", switchShop);
+  byId("check-update").addEventListener("click", () => void checkForUpdateNow());
   byId("edit-profile-mobile").addEventListener("click", openProfileEditor);
   byId("profile-form").addEventListener("submit", (event) => void saveProfileName(event));
   byId("close-profile-modal").addEventListener("click", () => byId("profile-modal").classList.remove("open"));

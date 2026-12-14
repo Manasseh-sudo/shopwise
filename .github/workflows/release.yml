@@ -1,0 +1,74 @@
+name: Release Android app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      DOWNLOADS_REPO: Manasseh-sudo/shopwise-downloads
+      GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set version
+        run: |
+          echo "VERSION=1.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Restore signing key
+        env:
+          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE" || { echo "DEBUG_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+
+      - name: Build web app
+        env:
+          VITE_DEMO_MODE: "false"
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" -a -n "$VITE_SUPABASE_ANON_KEY" || { echo "Supabase secrets are missing"; exit 1; }
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: bash gradlew assembleRelease -PSHOPWISE_VERSION_CODE=$CODE -PSHOPWISE_VERSION_NAME=$VERSION
+
+      - name: Publish release
+        run: |
+          gh release create "v$VERSION" android/app/build/outputs/shopwise/release/Shopwise.apk \
+            --repo "$DOWNLOADS_REPO" --title "Shopwise $VERSION" --notes "Shopwise $VERSION" --latest
+
+      - name: Update latest.json (this triggers the in-app notice)
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          gh repo clone "$DOWNLOADS_REPO" downloads
+          cd downloads
+          jq --arg v "$VERSION" --arg n "$(printf '%s' "${MESSAGE:-Improvements and fixes.}" | head -n1)" \
+            '.version=$v | .releaseNotes=$n' latest.json > t && mv t latest.json
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -am "Release $VERSION"
+          gh auth setup-git
+          git push

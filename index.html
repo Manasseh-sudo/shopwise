@@ -534,6 +534,9 @@
         <div class="update-actions"><a class="update-download" id="update-download" href="#" target="_blank" rel="noopener">Download update</a><button class="update-dismiss" id="dismiss-update" type="button" aria-label="Dismiss update notice">×</button></div>
       </aside>
       <div class="shop-content" id="shop-content">
+        <button class="text-button" id="pending-sales" type="button" hidden></button>
+        <button class="text-button" id="low-stock" type="button" hidden></button>
+        <button class="text-button" id="share-receipt" type="button" hidden>Send last receipt on WhatsApp</button>
         <section class="app-screen" id="overview-screen" data-screen="Overview" aria-labelledby="overview-heading">
         <div class="welcome-row">
           <div><div class="shop-eyebrow" id="today-label">Your shop at a glance <span class="demo-badge" id="demo-badge" hidden>DEMO DATA</span></div><h1 id="overview-heading"><span id="greeting-period">Good morning</span>, <span id="greeting-name">shop owner</span></h1><p class="welcome-sub">A clear view of today's sales and stock at <span id="welcome-shop-name">your shop</span>.</p></div>
@@ -593,6 +596,7 @@
         </section>
         </section>
         <section class="app-screen" id="reports-screen" data-screen="Reports" aria-labelledby="report-title" hidden>
+        <button class="text-button" id="close-day" type="button">Close the day</button>
         <section class="shop-panel wide-panel" id="reports-section" aria-labelledby="report-title">
           <div class="shop-panel-head"><div><h2 class="shop-panel-title" id="report-title">Sales overview</h2><p class="shop-panel-subtitle">Recorded sales by day this week.</p></div><span class="demo-badge" id="report-demo-badge" hidden style="margin-left:0;vertical-align:0">SAMPLE WEEK</span></div>
           <div class="report-grid"><div class="report-chart" id="report-chart" aria-label="Weekly sales chart"></div><div class="payment-summary"><div class="payment-summary-row"><span class="payment-dot"></span>Cash<strong id="cash-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Confirmed mobile money<strong id="mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Unconfirmed mobile money<strong id="unconfirmed-mobile-total">K0</strong></div><div class="payment-summary-row"><span class="payment-dot"></span>Credit<strong id="credit-total">K0</strong></div></div></div>
@@ -684,9 +688,15 @@
   </div>
   <div class="modal-backdrop" id="profile-modal" role="presentation">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
-      <div class="modal-head"><div><h2 id="profile-modal-title">Edit your name</h2><p>This name appears in your Shopwise profile and greeting.</p></div><button class="modal-close" type="button" id="close-profile-modal" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="modal-head"><div><h2 id="profile-modal-title">My account</h2><p>This name appears in your Shopwise profile and greeting.</p></div><button class="modal-close" type="button" id="close-profile-modal" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <p class="profile-notice" id="profile-notice" role="alert" hidden></p>
       <form class="order-form" id="profile-form"><div class="field"><label for="profile-name-input">Your name</label><input id="profile-name-input" name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="e.g. Mary Banda"></div><div class="form-footer"><button class="cancel-button" id="cancel-profile-modal" type="button">Cancel</button><button class="save-button" type="submit">Save name</button></div></form>
+      <button class="text-button" id="switch-shop" type="button" hidden>Switch shop</button>
+      <div id="about-section">
+        <p class="shop-eyebrow">About</p>
+        <p id="app-version">Shopwise</p>
+        <button class="text-button" id="check-update" type="button" hidden>Check for updates</button>
+      </div>
     </section>
   </div>
   <div class="modal-backdrop" id="guide-modal" role="presentation">
